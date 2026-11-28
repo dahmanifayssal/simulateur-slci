@@ -279,7 +279,8 @@ function topbar() {
   return (LIVE ? '' : '<div class="banner noprint">Mode démo (sans serveur) : les téléphones doivent être des onglets de ce navigateur.</div>')
     + '<div class="topbar"><div class="t">🔥 ' + esc(H.scen.titre) + '</div>'
     + '<div class="blk"><div class="k">Code</div><div class="v">' + H.code + '</div></div>'
-    + '<div class="blk"><div class="k">Chrono exercice</div><div class="v" data-chrono>00:00</div></div></div>';
+    + '<div class="blk"><div class="k">Chrono exercice</div><div class="v" data-chrono>00:00</div></div>'
+    + '<button class="btn ghost fs-btn" id="bFs" title="Plein écran (touche F)">⛶ Plein écran</button></div>';
 }
 function renderHost() {
   var h = '<div class="host">' + topbar() + '<div class="host-main">';
@@ -336,8 +337,10 @@ function lobbyHtml() {
     + '</div></div></div>';
 }
 function introHtml() {
-  return '<div class="stage"><div class="maincol"><div class="scene-slot" id="sceneSlot"></div><div class="story compact"><div><div class="h">Situation de départ</div><p>' + esc(H.scen.intro) + '</p></div></div></div>'
-    + '<div class="side"><div class="cd"><div class="n" style="font-size:40px">' + esc((H.scen.noeuds[H.scen.debut] || {}).heure || '') + '</div><div class="l">Heure de départ</div></div>' + gaugeHtml(false) + '</div></div>'
+  return '<div class="scene-wrap"><div class="scene-slot" id="sceneSlot"></div>'
+    + '<div class="hud hud-l">' + gaugeHtml(false) + '</div>'
+    + '<div class="hud hud-r"><div class="cd"><div class="n">' + esc((H.scen.noeuds[H.scen.debut] || {}).heure || '') + '</div><div class="l">Heure de départ</div></div></div></div>'
+    + '<div class="caption"><div class="ic">🏢</div><div><div class="h">Situation de départ</div><p>' + esc(H.scen.intro) + '</p></div></div>'
     + '<div class="role-grid">' + H.scen.roles.map(function (r) {
         var n = playersOf(r.id).map(function (pid) { return esc(H.players[pid].name); }).join(', ');
         return '<div class="role' + (n ? '' : ' empty') + '" style="--rc:' + r.couleur + '"><div class="rn">' + esc(r.nom) + '</div><div class="rp">' + (n || 'Rôle non tenu') + '</div><div class="fb">' + esc(r.mission) + '</div></div>';
@@ -352,14 +355,12 @@ function stageHtml() {
   var n = node(), g = gravInfo(H.gravite), rev = H.phase === 'reveal';
   var delta = rev ? H.lastDelta : 0;
   var vid = H.phase === 'video';
-  var side = '<div class="side">'
-    + (rev || vid ? '<div class="cd"><div class="n" style="font-size:40px">' + n.heure + '</div><div class="l">Heure du scénario</div></div>'
-           : '<div class="cd" data-cd><div class="n">' + n.duree + '</div><div class="l">secondes pour répondre</div></div>')
-    + gaugeHtml(rev) + '</div>';
-  var visual = vid
-    ? '<div class="scene-slot video-slot"><video id="nodeVideo" src="' + esc(n.video) + '" autoplay playsinline preload="auto"></video></div>'
-    : '<div class="scene-slot" id="sceneSlot"></div>';
-  var h = '<div class="stage"><div class="maincol">' + visual + '<div class="story compact"><div class="ic">' + (ICONS[n.icone] || '⚠️') + '</div><div><div class="h">' + n.heure + ' · ' + esc(n.titre) + '</div><p>' + esc(n.recit) + '</p></div></div></div>' + side + '</div>';
+  var clock = rev || vid ? '<div class="cd"><div class="n">' + n.heure + '</div><div class="l">Heure du scénario</div></div>'
+           : '<div class="cd" data-cd><div class="n">' + n.duree + '</div><div class="l">secondes</div></div>';
+  var h = vid
+    ? '<div class="scene-wrap video"><video id="nodeVideo" src="' + esc(n.video) + '" autoplay playsinline preload="auto"></video><div class="hud hud-r">' + clock + '</div></div>'
+    : '<div class="scene-wrap"><div class="scene-slot" id="sceneSlot"></div><div class="hud hud-l">' + gaugeHtml(rev) + '</div><div class="hud hud-r">' + clock + '</div></div>';
+  h += '<div class="caption"><div class="ic">' + (ICONS[n.icone] || '⚠️') + '</div><div><div class="h">' + n.heure + ' · ' + esc(n.titre) + '</div><p>' + esc(n.recit) + '</p></div></div>';
   h += '<div class="role-grid" id="roles">' + rolesHtml() + '</div>';
   h += '<div class="controls">' + progressHtml() + '<span style="flex:1"></span>'
     + (rev ? '<button class="btn big" id="bNext">' + (H.nextId.indexOf('fin:') === 0 ? 'Voir le débriefing ▶' : 'Suite du scénario ▶') + '</button>'
@@ -370,7 +371,7 @@ function stageHtml() {
 }
 function gaugeHtml(rev) {
   var g = gravInfo(H.gravite), delta = rev ? H.lastDelta : 0;
-  return '<div class="gauge"><div class="l">Situation</div><div class="bar"><div class="fill" style="height:' + Math.max(4, H.gravite) + '%;background:' + g.col + '"></div></div>'
+  return '<div class="gauge"><div class="l">Situation</div><div class="bar"><div class="fill" style="width:' + Math.max(4, H.gravite) + '%;background:' + g.col + '"></div></div>'
     + '<div class="lab" style="color:' + g.col + '">' + g.lab + '</div>'
     + (rev ? '<div class="delta" style="color:' + (delta > 0 ? '#F87171' : delta < 0 ? '#4ADE80' : '#94A3B8') + '">' + (delta > 0 ? '▲ aggravation' : delta < 0 ? '▼ amélioration' : '= stable') + '</div>' : '')
     + '</div>';
@@ -457,6 +458,7 @@ function bindHost() {
   on('bStart', startGame);
   on('bFirst', function () { startNode(H.scen.debut); });
   on('bClose', reveal);
+  on('bFs', toggleFs);
   on('bSkip', beginQuestion);
   var v = document.getElementById('nodeVideo');
   if (v) { v.onended = beginQuestion; v.onerror = beginQuestion; var pr = v.play(); if (pr && pr.catch) pr.catch(function () { v.muted = true; v.play().catch(function () {}); }); }
@@ -483,6 +485,15 @@ function bindHost() {
   app.querySelectorAll('[data-role]').forEach(function (sel) { sel.onchange = function () { H.players[sel.dataset.role].role = sel.value; save(); renderHost(); broadcast(); }; });
   app.querySelectorAll('[data-kick]').forEach(function (b) { b.onclick = function () { var pid = b.dataset.kick; delete H.players[pid]; H.order = H.order.filter(function (p) { return p !== pid; }); save(); renderHost(); broadcast(); }; });
 }
+function toggleFs() {
+  try {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen();
+  } catch (e) {}
+}
+document.addEventListener('keydown', function (e) {
+  if (H && (e.key === 'f' || e.key === 'F') && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) toggleFs();
+});
 function validateScenario(s) {
   if (!s || !Array.isArray(s.roles) || !s.roles.length) return 'aucun rôle';
   if (!s.noeuds || !s.noeuds[s.debut]) return 'nœud de départ introuvable';
