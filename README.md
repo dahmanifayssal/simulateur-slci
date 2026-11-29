@@ -8,6 +8,8 @@ Jeu de rôle pour préparer le service de lutte contre l'incendie (SLCI) :
 - **Timings** : temps de réaction de chaque participant, durée de chaque étape, durée totale. Une bonne réponse rapide rapporte plus de points.
 - **Scène animée** : l'écran de salle montre une coupe du bâtiment qui évolue en direct : le feu grandit ou s'éteint selon la jauge, la fumée envahit les étages si la porte coupe-feu est calée, les collègues évacuent par l'escalier, la personne en fauteuil rejoint l'espace d'attente sécurisé, les pompiers arrivent.
 - **Avatars** : chaque participant a un personnage dans la tenue de son rôle (casque du chef, extincteur de l'équipier, fanion du serre-file, bloc-notes de l'accueil, croix du secouriste). Il se déplace dans la scène et réagit aux réponses (✓ ou !). On le retrouve sur son téléphone.
+- **Style rétro (par défaut) ou classique** : au choix sur l'écran d'attente. Le style rétro ajoute une police pixel, des bannières « NIVEAU », des points qui s'envolent au-dessus des avatars, un effet d'écran cathodique et un tableau « HIGH SCORES ».
+- **Musique et sons 8 bits** : composition originale générée par le navigateur (aucun fichier audio). La musique joue pendant le compte à rebours et accélère quand le temps presse ; sirène d'alarme, son de réponse reçue, jingles d'amélioration ou d'aggravation, fanfare de fin. Bouton « Son » pour couper. Les téléphones jouent un son de bonne ou de mauvaise réponse.
 - **Vidéos (facultatif)** : chaque étape peut lancer une courte vidéo (.mp4) sur l'écran de salle avant la question ; les téléphones affichent « Regardez l'écran ».
 - **Débriefing** : courbe de la situation, classement, déroulé chronologique, liste des points à retravailler avec la bonne réponse. Il s'imprime en PDF.
 
@@ -23,7 +25,8 @@ Aucun compte n'est nécessaire et aucune donnée n'est enregistrée sur un serve
 | `scene.js` | scène animée et avatars (dessinés en SVG, sans image externe) |
 | `styles.css` | mise en forme |
 | `config.js` | adresse du serveur temps réel |
-| `libs/` | QR code (qrcode-generator, MIT) et client Supabase (MIT), sans CDN |
+| `audio.js` | musique et effets sonores 8 bits (Web Audio) |
+| `libs/` | QR code (qrcode-generator, MIT), client Supabase (MIT), police Press Start 2P (SIL OFL, licence dans `libs/fonts/`) |
 
 ## Deux modes
 

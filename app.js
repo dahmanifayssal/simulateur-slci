@@ -10,6 +10,9 @@ var LIVE = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
 var SCENARIOS = window.SLCI_SCENARIOS || [];
 var ICONS = { fumee: '💨', feu: '🔥', alarme: '🔔', evac: '🚶', secours: '🚒', rassemblement: '📋', fin: '✅' };
 var app = document.getElementById('app');
+var SND = (window.SLCI_AUDIO || { sfx: function () {}, startMusic: function () {}, stopMusic: function () {}, setUrgency: function () {}, unlock: function () {}, isOn: function () { return false; }, setOn: function () {} });
+document.addEventListener('pointerdown', function () { SND.unlock(); }, { once: false });
+function isRetro() { return !H || (H.style || 'retro') === 'retro'; }
 
 /* ---------- utilitaires ---------- */
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -99,7 +102,7 @@ var hostNet = null, hostTick = null, botTimers = [];
 
 function startHost(scen, saved) {
   if (saved) H = saved;
-  else H = { code: uid(4), scen: scen, phase: 'lobby', players: {}, order: [], gravite: scen.graviteInitiale, startedAt: 0, nodeId: null, nodeStartedAt: 0, endsAt: 0, answers: {}, history: [], nextId: null, fin: null, lastDelta: 0, botN: 0 };
+  else H = { code: uid(4), scen: scen, phase: 'lobby', players: {}, order: [], gravite: scen.graviteInitiale, startedAt: 0, nodeId: null, nodeStartedAt: 0, endsAt: 0, answers: {}, history: [], nextId: null, fin: null, lastDelta: 0, botN: 0, style: 'retro' };
   history.replaceState(null, '', baseUrl() + '?host=' + H.code);
   hostNet = connect(H.code, onHostMsg);
   clearInterval(hostTick);
@@ -144,6 +147,7 @@ function recordAnswer(pid, nodeId, opt) {
   var q = node().questions[pl.role]; if (!q || !q.options[opt]) return;
   var perm = (H.perm || {})[pl.role];
   H.answers[pid] = { opt: perm ? perm[opt] : opt, shown: opt, ms: Date.now() - H.nodeStartedAt };
+  SND.sfx('reponse');
   save(); renderRoles(); broadcast();
   if (expectedPids().every(function (p) { return H.answers[p]; })) setTimeout(function () { if (H.phase === 'question') reveal(); }, 900);
 }
@@ -157,6 +161,7 @@ function hostLoop() {
   if (H.phase === 'question') {
     var left = H.endsAt - now, cd = document.querySelector('[data-cd]');
     if (cd) { cd.querySelector('.n').textContent = Math.ceil(Math.max(0, left) / 1000); cd.className = 'cd' + (left < 6000 ? ' urgent' : left < 15000 ? ' warn' : ''); }
+    SND.setUrgency(left < 6000 ? 2 : left < 15000 ? 1 : 0);
     if (left <= 0) reveal();
   }
 }
@@ -166,7 +171,7 @@ function broadcast() {
   if (!H || !hostNet) return;
   var n = H.nodeId ? node() : null;
   var pub = {
-    t: 'state', code: H.code, phase: H.phase, titre: H.scen.titre, gravite: H.gravite,
+    t: 'state', code: H.code, phase: H.phase, titre: H.scen.titre, gravite: H.gravite, style: H.style || 'retro',
     roles: H.scen.roles.map(function (r) { return { id: r.id, nom: r.nom, couleur: r.couleur, mission: r.mission }; }),
     players: H.order.map(function (pid) { var p = H.players[pid]; return { pid: pid, name: p.name, role: p.role, score: p.score }; }),
     node: null, answered: Object.keys(H.answers), remaining: H.phase === 'question' ? Math.max(0, H.endsAt - Date.now()) : 0,
@@ -204,7 +209,11 @@ function startGame() {
 }
 function startNode(id) {
   H.nodeId = id; H.answers = {};
+  var prevAl = (H.sceneState || {}).alarme;
   H.sceneState = mergeScene(H.sceneState, node().scene);
+  SND.sfx('niveau');
+  var al = H.sceneState.alarme;
+  if (al && al !== prevAl) setTimeout(function () { SND.sfx(al === 'gen' ? 'sirene' : 'prealerte'); }, 650);
   H.perm = {};
   Object.keys(node().questions).forEach(function (rid) {
     var a = node().questions[rid].options.map(function (o, i) { return i; });
@@ -212,13 +221,14 @@ function startNode(id) {
     H.perm[rid] = a;
   });
   H.phase = 'pending';
-  if (node().video) { H.phase = 'video'; save(); renderHost(); broadcast(); }
+  if (node().video) { SND.stopMusic(); H.phase = 'video'; save(); renderHost(); broadcast(); }
   else beginQuestion();
 }
 function beginQuestion() {
   if (H.phase === 'question') return;
   H.phase = 'question'; H.nodeStartedAt = Date.now(); H.endsAt = H.nodeStartedAt + node().duree * 1000;
   save(); scheduleBots(); renderHost(); broadcast();
+  setTimeout(function () { if (H.phase === 'question') SND.startMusic(); }, 1800);
 }
 function scheduleBots() {
   botTimers.forEach(clearTimeout); botTimers = [];
@@ -256,7 +266,11 @@ function reveal() {
   H.lastDelta = H.gravite - avant;
   H.history.push({ nodeId: H.nodeId, titre: n.titre, heure: n.heure, avant: avant, apres: H.gravite, ms: Date.now() - H.nodeStartedAt, results: results });
   H.nextId = nextOf(n);
+  var prevAl2 = (H.sceneState || {}).alarme;
   H.sceneState = mergeScene(H.sceneState, n.sceneApres);
+  SND.stopMusic();
+  SND.sfx(H.lastDelta < 0 ? 'mieux' : H.lastDelta > 0 ? 'pire' : 'bon');
+  if (H.sceneState.alarme === 'gen' && prevAl2 !== 'gen') setTimeout(function () { SND.sfx('sirene'); }, 1400);
   H.phase = 'reveal';
   save(); renderHost(); broadcast();
 }
@@ -270,7 +284,7 @@ function nextOf(n) {
   }
 }
 function goNext() {
-  if (H.nextId.indexOf('fin:') === 0) { H.fin = H.nextId.slice(4); H.phase = 'end'; H.endedAt = Date.now(); save(); renderHost(); broadcast(); }
+  if (H.nextId.indexOf('fin:') === 0) { SND.stopMusic(); SND.sfx('fin'); H.fin = H.nextId.slice(4); H.phase = 'end'; H.endedAt = Date.now(); save(); renderHost(); broadcast(); }
   else startNode(H.nextId);
 }
 
@@ -280,9 +294,11 @@ function topbar() {
     + '<div class="topbar"><div class="t">🔥 ' + esc(H.scen.titre) + '</div>'
     + '<div class="blk"><div class="k">Code</div><div class="v">' + H.code + '</div></div>'
     + '<div class="blk"><div class="k">Chrono exercice</div><div class="v" data-chrono>00:00</div></div>'
+    + '<button class="btn ghost fs-btn" id="bSnd" title="Musique et effets sonores">' + (SND.isOn() ? '🔊 Son' : '🔇 Muet') + '</button>'
     + '<button class="btn ghost fs-btn" id="bFs" title="Plein écran (touche F)">⛶ Plein écran</button></div>';
 }
 function renderHost() {
+  document.body.classList.toggle('retro', isRetro());
   var h = '<div class="host">' + topbar() + '<div class="host-main">';
   if (H.phase === 'lobby') h += lobbyHtml();
   else if (H.phase === 'intro') h += introHtml();
@@ -298,7 +314,8 @@ function sceneView() {
     players: H.order.map(function (pid) {
       var p = H.players[pid], mood = null;
       if (last) { var rs = last.results.filter(function (x) { return x.pid === pid; })[0]; if (rs) mood = rs.ok === 1 ? 'ok' : rs.ok === 0.5 ? 'mid' : 'ko'; }
-      return { pid: pid, name: p.name, role: p.role, couleur: roleById(p.role).couleur, mood: mood };
+      var pts = 0; if (last) { var rr = last.results.filter(function (x) { return x.pid === pid; })[0]; if (rr) pts = rr.points; }
+      return { pid: pid, name: p.name, role: p.role, couleur: roleById(p.role).couleur, mood: mood, points: pts };
     })
   };
 }
@@ -332,6 +349,7 @@ function lobbyHtml() {
     + '<div class="controls" style="justify-content:flex-start;margin-top:18px">'
     + '<button class="btn big" id="bStart"' + (H.order.length ? '' : ' disabled') + '>Démarrer l\'exercice ▶</button>'
     + '<button class="btn ghost" id="bBot">+ Joueur virtuel</button>'
+    + '<span class="seg"><span class="seg-l">Style</span><button class="' + (isRetro() ? 'on' : '') + '" id="bStyleR">Rétro</button><button class="' + (isRetro() ? '' : 'on') + '" id="bStyleC">Classique</button></span>'
     + '<button class="btn ghost" id="bExp">Télécharger le scénario (.json)</button>'
     + '<label class="btn ghost" style="display:inline-block">Importer un scénario<input type="file" id="bImp" accept=".json,application/json" hidden></label>'
     + '</div></div></div>';
@@ -359,7 +377,9 @@ function stageHtml() {
            : '<div class="cd" data-cd><div class="n">' + n.duree + '</div><div class="l">secondes</div></div>';
   var h = vid
     ? '<div class="scene-wrap video"><video id="nodeVideo" src="' + esc(n.video) + '" autoplay playsinline preload="auto"></video><div class="hud hud-r">' + clock + '</div></div>'
-    : '<div class="scene-wrap"><div class="scene-slot" id="sceneSlot"></div><div class="hud hud-l">' + gaugeHtml(rev) + '</div><div class="hud hud-r">' + clock + '</div></div>';
+    : '<div class="scene-wrap"><div class="scene-slot" id="sceneSlot"></div><div class="hud hud-l">' + gaugeHtml(rev) + '</div><div class="hud hud-r">' + clock + '</div>'
+      + (isRetro() && H.phase === 'question' && Date.now() - H.nodeStartedAt < 2500 ? '<div class="lvl"><div class="lvl-n">NIVEAU ' + (H.history.length + 1) + '</div><div class="lvl-t">' + esc(n.titre) + '</div></div>' : '')
+      + '</div>';
   h += '<div class="caption"><div class="ic">' + (ICONS[n.icone] || '⚠️') + '</div><div><div class="h">' + n.heure + ' · ' + esc(n.titre) + '</div><p>' + esc(n.recit) + '</p></div></div>';
   h += '<div class="role-grid" id="roles">' + rolesHtml() + '</div>';
   h += '<div class="controls">' + progressHtml() + '<span style="flex:1"></span>'
@@ -434,7 +454,7 @@ function debriefHtml() {
     + '<div style="flex:1;min-width:260px"><h2 style="margin:0 0 6px;font-size:30px">' + esc(fin.titre) + '</h2><p style="margin:0;font-size:18px;color:#CBD5E1">' + esc(fin.texte) + '</p></div>'
     + '<div><div class="mut" style="font-size:12px;text-transform:uppercase">Situation finale</div><div style="font-size:28px;font-weight:900;color:' + g.col + '">' + g.lab + '</div><div class="mut">Durée de l\'exercice : ' + mmss(total) + '</div></div></div></div>'
     + '<div class="card"><h3>Évolution de la situation</h3>' + svg + '</div>'
-    + '<div class="card"><h3>Classement</h3><table class="t"><tr><th>#</th><th>Participant</th><th>Rôle</th><th>Points</th><th>Bonnes</th><th>Temps moyen</th></tr>'
+    + '<div class="card"><h3>' + (isRetro() ? '★ HIGH SCORES ★' : 'Classement') + '</h3><table class="t"><tr><th>#</th><th>Participant</th><th>Rôle</th><th>Points</th><th>Bonnes</th><th>Temps moyen</th></tr>'
     + stats.map(function (s, i) { var r = roleById(s.p.role); return '<tr><td>' + (i + 1) + '</td><td>' + esc(s.p.name) + '</td><td><span style="color:' + r.couleur + '">' + esc(r.court) + '</span></td><td><b>' + s.p.score + '</b></td><td>' + s.good + '/' + s.n + '</td><td>' + (s.avg != null ? sec1(s.avg) : '—') + '</td></tr>'; }).join('')
     + '</table></div>'
     + '<div class="card full"><h3>Déroulé et temps de réaction</h3><table class="t"><tr><th>Heure</th><th>Étape</th><th>Durée</th><th>Réponses</th><th>Situation</th></tr>'
@@ -459,6 +479,9 @@ function bindHost() {
   on('bFirst', function () { startNode(H.scen.debut); });
   on('bClose', reveal);
   on('bFs', toggleFs);
+  on('bSnd', function () { SND.setOn(!SND.isOn()); var b = document.getElementById('bSnd'); if (b) b.textContent = SND.isOn() ? '🔊 Son' : '🔇 Muet'; if (SND.isOn() && H.phase === 'question') SND.startMusic(); });
+  on('bStyleR', function () { H.style = 'retro'; save(); renderHost(); broadcast(); });
+  on('bStyleC', function () { H.style = 'classique'; save(); renderHost(); broadcast(); });
   on('bSkip', beginQuestion);
   var v = document.getElementById('nodeVideo');
   if (v) { v.onended = beginQuestion; v.onerror = beginQuestion; var pr = v.play(); if (pr && pr.catch) pr.catch(function () { v.muted = true; v.play().catch(function () {}); }); }
@@ -584,10 +607,15 @@ function renderPlayer() {
       + '<div class="res ok"><div class="h">' + me.score + ' points</div><div class="pts">' + rank + (rank === 1 ? 'er' : 'e') + ' sur ' + s.players.length + '</div></div>'
       + '<p class="center mut">Le débriefing est affiché sur l\'écran de salle.</p>';
   }
+  document.body.classList.toggle('retro', !s || (s.style || 'retro') === 'retro');
+  if (s && s.phase === 'reveal' && s.node && P.sfxNode !== s.node.id) {
+    P.sfxNode = s.node.id; var mine = s.reveal && s.reveal[P.pid];
+    if (mine) SND.sfx(mine.ok === 1 ? 'bon' : 'mauvais');
+  }
   app.innerHTML = (LIVE ? '' : '<div class="banner">Mode démo</div>') + '<div class="ph">' + top + '<div class="ph-body">' + b + '</div></div>';
   app.querySelectorAll('[data-opt]').forEach(function (btn) {
     btn.onclick = function () {
-      var i = +btn.dataset.opt; P.picked[s.node.id] = i;
+      var i = +btn.dataset.opt; P.picked[s.node.id] = i; SND.sfx('reponse');
       P.net.send({ t: 'answer', pid: P.pid, node: s.node.id, opt: i });
       renderPlayer();
     };

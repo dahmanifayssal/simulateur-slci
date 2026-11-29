@@ -432,7 +432,7 @@ function update(v) {
         : p.mood === 'ko' ? '<circle cx="14" cy="-70" r="8.5" fill="#DC2626" stroke="#fff" stroke-width="1.5"/><text x="14" y="-66" font-size="12" fill="#fff" text-anchor="middle" font-weight="800">!</text>'
         : p.mood === 'mid' ? '<circle cx="14" cy="-70" r="8.5" fill="#F59E0B" stroke="#fff" stroke-width="1.5"/><text x="14" y="-66" font-size="11" fill="#fff" text-anchor="middle" font-weight="800">~</text>' : '';
       var off = list.length > 1 && i % 2 ? 19 : 0;
-      lab.innerHTML = '<rect x="' + (-w / 2) + '" y="' + (-94 - off) + '" width="' + w + '" height="16" rx="8" fill="' + p.couleur + '" stroke="#fff" stroke-width="1.2"/><text x="0" y="' + (-82.5 - off) + '" font-size="10.5" fill="#fff" text-anchor="middle" font-weight="700">' + esc(nm) + '</text>' + bubble;
+      lab.innerHTML = '<rect x="' + (-w / 2) + '" y="' + (-94 - off) + '" width="' + w + '" height="16" rx="8" fill="' + p.couleur + '" stroke="#fff" stroke-width="1.2"/><text x="0" y="' + (-82.5 - off) + '" font-size="10.5" fill="#fff" text-anchor="middle" font-weight="700">' + esc(nm) + '</text>' + bubble + (p.points ? '<text class="pop" x="0" y="-104" font-size="15" text-anchor="middle" fill="#FDE047" stroke="#7C2D12" stroke-width="3" paint-order="stroke" font-weight="800">+' + p.points + '</text>' : '');
       goTo(e, slot(base, i, list.length), 300 + i * 150, false);
     });
   });
