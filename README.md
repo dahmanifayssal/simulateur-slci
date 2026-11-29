@@ -15,13 +15,27 @@ Jeu de rôle pour préparer le service de lutte contre l'incendie (SLCI) :
 
 Aucun compte n'est nécessaire et aucune donnée n'est enregistrée sur un serveur : seul le navigateur de l'écran de salle garde la partie, ce qui permet de la reprendre s'il est rechargé.
 
+## Scénarios disponibles
+
+| Scénario | Décor | Points clés |
+|---|---|---|
+| Départ de feu au local d'archives | Bureaux R+2 | préalerte, reconnaissance, extincteur, porte coupe-feu, PMR, visiteur manquant |
+| Fuite de gaz à la chaufferie | Bureaux R+2 | aucune étincelle, appel depuis l'extérieur, vanne de coupure, périmètre |
+| Feu de friteuse en cuisine collective | Restaurant d'entreprise | feu de classe F, jamais d'eau, hotte et gaine d'extraction, brûlure |
+| Incendie à la zone de charge de l'entrepôt | Bâtiment logistique | batteries, GPL, alerte en milieu bruyant, rayonnages, intérimaire |
+| Feu de chambre la nuit en maison de repos | Maison de repos (nuit) | sauvetage, confinement, évacuation horizontale, porte coupe-feu calée |
+| Feu au laboratoire de l'hôpital | Hôpital | sorbonne, produits inflammables, bouteilles de gaz, patients alités et sous oxygène |
+
+Le contenu des scénarios (bonnes réponses, explications) est à relire et à adapter aux procédures internes de chaque site.
+
 ## Fichiers
 
 | Fichier | Rôle |
 |---|---|
 | `index.html` | page unique (accueil, écran de salle, téléphone) |
 | `app.js` | moteur du jeu et synchronisation |
-| `scenarios.js` | scénarios (format décrit en tête du fichier) |
+| `scenarios.js` | premier scénario et description du format |
+| `scenarios/*.js` | un fichier par scénario supplémentaire |
 | `scene.js` | scène animée et avatars (dessinés en SVG, sans image externe) |
 | `styles.css` | mise en forme |
 | `config.js` | adresse du serveur temps réel |
@@ -49,7 +63,7 @@ Déposez le fichier dans un dossier `videos/` du site et ajoutez `video: 'videos
 
 ## Animer un autre scénario
 
-La scène se pilote avec `sceneDepart` (scénario), puis `scene` et `sceneApres` (étapes). Les valeurs possibles sont décrites en tête de `scene.js`. Le décor actuel est un bâtiment de bureaux R+2 ; d'autres décors (cuisine, entrepôt, parking) peuvent être ajoutés sur le même modèle.
+La scène se pilote avec `sceneDepart` (scénario), puis `scene` et `sceneApres` (étapes). Les valeurs possibles sont décrites en tête de `scene.js`. Chaque scénario choisit son décor avec `decor` : `bureaux`, `cuisine`, `entrepot`, `mrs` (maison de repos, de nuit) ou `labo` (hôpital). Les décors sont définis dans `scene.js` (objet `DECORS`) : position du feu, porte coupe-feu, compartiments, occupants et mobilier.
 
 ## Limites du prototype
 

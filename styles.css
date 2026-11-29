@@ -285,3 +285,6 @@ body.retro .hud,body.retro .lvl{z-index:4}
 .go-s{font-family:"Pixel",monospace;font-size:10px;color:#FDE047;margin-top:12px;line-height:1.6;animation:popin .4s ease-out 1.6s both}
 .win-t{font-family:"Pixel",monospace;font-size:20px;color:#FDE047;text-align:center;text-shadow:3px 3px 0 #7C2D12;line-height:1.5;animation:hop .5s ease-in-out infinite alternate}
 @media (prefers-reduced-motion:reduce){.fail .bob,.win .bob,.go-av,.fz-t,.win-t{animation:none}}
+
+.gas{animation:gasdrift 4s ease-in-out infinite alternate}
+@keyframes gasdrift{from{transform:translate(0,0)}to{transform:translate(-8px,-4px)}}

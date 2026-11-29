@@ -318,7 +318,7 @@ function sceneView() {
   var last = H.phase === 'reveal' ? H.history[H.history.length - 1] : null;
   var fin = H.phase === 'finale', lose = fin && H.fin === 'echec';
   return {
-    scene: H.sceneState || mergeScene(H.scen.sceneDepart, null), gravite: H.gravite,
+    decor: H.scen.decor || 'bureaux', scene: H.sceneState || mergeScene(H.scen.sceneDepart, null), gravite: H.gravite,
     players: H.order.map(function (pid) {
       var p = H.players[pid], mood = null;
       if (last) { var rs = last.results.filter(function (x) { return x.pid === pid; })[0]; if (rs) mood = rs.ok === 1 ? 'ok' : rs.ok === 0.5 ? 'mid' : 'ko'; }

@@ -26,6 +26,7 @@
 window.SLCI_SCENARIOS = [
 {
   id: 'archives-r2',
+  decor: 'bureaux',
   titre: "Départ de feu au local d'archives",
   lieu: 'Bâtiment administratif, rez + 2 étages, environ 60 personnes présentes',
   intro: "Mardi, 10 h 12. Le détecteur de fumée du local d'archives (1er étage) déclenche une préalerte à la centrale incendie. Une collègue signale une odeur de brûlé dans le couloir. Chaque membre du SLCI joue son rôle depuis son téléphone : vos décisions font évoluer la situation.",
