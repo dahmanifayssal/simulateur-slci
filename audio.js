@@ -78,6 +78,12 @@ function sfx(name) {
     case 'pire': seq('square', [7, 6, 5, 4], 0.18, 0.1, 0.2); tone('triangle', hz(-29), t + 0.8, 0.5, 0.2, 40); break;
     case 'fin': seq('square', [3, 7, 10, 15, 10, 15, 19, 22, null, 27], 0.11, 0.11, 0.12); seq('triangle', [-21, null, -14, null, -9, null, -2, null, null, -9], 0.12, 0.2, 0.12); break;
     case 'tic': tone('square', 1760, t, 0.025, 0.05); break;
+    case 'chute': tone('triangle', 1200, t, 0.9, 0.16, 110); tone('square', 600, t, 0.9, 0.04, 55); noise(t + 0.92, 0.12, 0.25); tone('triangle', 70, t + 0.92, 0.25, 0.3, 40); break;
+    case 'gameover':
+      // composition originale : arpège descendant puis cadence grave
+      seq('square', [3, null, 0, null, -4, null, -5, -7, null, null, -9], 0.16, 0.11, 0.17);
+      seq('triangle', [-21, null, -24, null, -28, null, -29, -31, null, null, -33], 0.16, 0.22, 0.17);
+      break;
   }
 }
 window.SLCI_AUDIO = {

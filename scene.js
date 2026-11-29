@@ -427,13 +427,16 @@ function update(v) {
       var sc = 1.25, html = figure({ seed: p.name, vest: p.couleur, role: p.role, mood: p.mood, stripe: true, scale: sc });
       var e = ent('p:' + p.pid, html, base[0], base[1], sc);
       e.speed = 150;
+      e.g.classList.toggle('fail', !!p.fail);
+      e.g.classList.toggle('win', !!p.win);
       var lab = e.g.querySelector('.lab'), nm = String(p.name).slice(0, 9), w = nm.length * 6.6 + 14;
       var bubble = p.mood === 'ok' ? '<circle cx="14" cy="-70" r="8.5" fill="#16A34A" stroke="#fff" stroke-width="1.5"/><path d="M10,-70 l3,3 l5,-6" stroke="#fff" stroke-width="2" fill="none"/>'
         : p.mood === 'ko' ? '<circle cx="14" cy="-70" r="8.5" fill="#DC2626" stroke="#fff" stroke-width="1.5"/><text x="14" y="-66" font-size="12" fill="#fff" text-anchor="middle" font-weight="800">!</text>'
         : p.mood === 'mid' ? '<circle cx="14" cy="-70" r="8.5" fill="#F59E0B" stroke="#fff" stroke-width="1.5"/><text x="14" y="-66" font-size="11" fill="#fff" text-anchor="middle" font-weight="800">~</text>' : '';
       var off = list.length > 1 && i % 2 ? 19 : 0;
-      lab.innerHTML = '<rect x="' + (-w / 2) + '" y="' + (-94 - off) + '" width="' + w + '" height="16" rx="8" fill="' + p.couleur + '" stroke="#fff" stroke-width="1.2"/><text x="0" y="' + (-82.5 - off) + '" font-size="10.5" fill="#fff" text-anchor="middle" font-weight="700">' + esc(nm) + '</text>' + bubble + (p.points ? '<text class="pop" x="0" y="-104" font-size="15" text-anchor="middle" fill="#FDE047" stroke="#7C2D12" stroke-width="3" paint-order="stroke" font-weight="800">+' + p.points + '</text>' : '');
-      goTo(e, slot(base, i, list.length), 300 + i * 150, false);
+      lab.innerHTML = '<rect x="' + (-w / 2) + '" y="' + (-94 - off) + '" width="' + w + '" height="16" rx="8" fill="' + p.couleur + '" stroke="#fff" stroke-width="1.2"/><text x="0" y="' + (-82.5 - off) + '" font-size="10.5" fill="#fff" text-anchor="middle" font-weight="700">' + esc(nm) + '</text>' + (p.fail ? '<text class="go" x="0" y="' + (-112 - off) + '" font-size="15" text-anchor="middle" fill="#EF4444" stroke="#000" stroke-width="3.5" paint-order="stroke" font-weight="800">GAME OVER</text>' : bubble) + (p.points ? '<text class="pop" x="0" y="-104" font-size="15" text-anchor="middle" fill="#FDE047" stroke="#7C2D12" stroke-width="3" paint-order="stroke" font-weight="800">+' + p.points + '</text>' : '');
+      if (!p.fail) goTo(e, slot(base, i, list.length), 300 + i * 150, false);
+      else { e.q = []; e.g.classList.remove('walking'); }
     });
   });
   Object.keys(ents).forEach(function (k) { if (!ents[k].seen) { ents[k].g.remove(); delete ents[k]; } });

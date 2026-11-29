@@ -157,7 +157,7 @@ function hostLoop() {
   if (!H) return;
   var now = Date.now();
   var ch = document.querySelector('[data-chrono]');
-  if (ch) ch.textContent = H.startedAt ? mmss((H.phase === 'end' ? H.endedAt : now) - H.startedAt) : '00:00';
+  if (ch) ch.textContent = H.startedAt ? mmss((H.phase === 'end' || H.phase === 'finale' ? H.endedAt : now) - H.startedAt) : '00:00';
   if (H.phase === 'question') {
     var left = H.endsAt - now, cd = document.querySelector('[data-cd]');
     if (cd) { cd.querySelector('.n').textContent = Math.ceil(Math.max(0, left) / 1000); cd.className = 'cd' + (left < 6000 ? ' urgent' : left < 15000 ? ' warn' : ''); }
@@ -171,7 +171,7 @@ function broadcast() {
   if (!H || !hostNet) return;
   var n = H.nodeId ? node() : null;
   var pub = {
-    t: 'state', code: H.code, phase: H.phase, titre: H.scen.titre, gravite: H.gravite, style: H.style || 'retro', round: H.round || 0,
+    t: 'state', code: H.code, phase: H.phase, titre: H.scen.titre, gravite: H.gravite, style: H.style || 'retro', round: H.round || 0, finKind: H.fin || null,
     roles: H.scen.roles.map(function (r) { return { id: r.id, nom: r.nom, couleur: r.couleur, mission: r.mission }; }),
     players: H.order.map(function (pid) { var p = H.players[pid]; return { pid: pid, name: p.name, role: p.role, score: p.score }; }),
     node: null, answered: Object.keys(H.answers), remaining: H.phase === 'question' ? Math.max(0, H.endsAt - Date.now()) : 0,
@@ -270,6 +270,7 @@ function reveal() {
   H.sceneState = mergeScene(H.sceneState, n.sceneApres);
   SND.stopMusic();
   SND.sfx(H.lastDelta < 0 ? 'mieux' : H.lastDelta > 0 ? 'pire' : 'bon');
+  if (isRetro() && H.history[H.history.length - 1].results.some(function (x) { return x.ok === 0 || x.ok == null; })) setTimeout(function () { SND.sfx('chute'); }, 900);
   if (H.sceneState.alarme === 'gen' && prevAl2 !== 'gen') setTimeout(function () { SND.sfx('sirene'); }, 1400);
   H.phase = 'reveal';
   save(); renderHost(); broadcast();
@@ -284,7 +285,12 @@ function nextOf(n) {
   }
 }
 function goNext() {
-  if (H.nextId.indexOf('fin:') === 0) { SND.stopMusic(); SND.sfx('fin'); H.fin = H.nextId.slice(4); H.phase = 'end'; H.endedAt = Date.now(); save(); renderHost(); broadcast(); }
+  if (H.nextId.indexOf('fin:') === 0) {
+    SND.stopMusic(); H.fin = H.nextId.slice(4); H.endedAt = Date.now();
+    H.phase = 'finale';
+    SND.sfx(H.fin === 'echec' ? 'gameover' : 'fin');
+    save(); renderHost(); broadcast();
+  }
   else startNode(H.nextId);
 }
 
@@ -303,20 +309,23 @@ function renderHost() {
   var h = '<div class="host">' + topbar() + '<div class="host-main">';
   if (H.phase === 'lobby') h += lobbyHtml();
   else if (H.phase === 'intro') h += introHtml();
-  else if (H.phase === 'question' || H.phase === 'reveal' || H.phase === 'video') h += stageHtml();
+  else if (H.phase === 'question' || H.phase === 'reveal' || H.phase === 'video' || H.phase === 'finale') h += stageHtml();
   else h += debriefHtml();
   app.innerHTML = h + '</div></div>';
   bindHost(); hostLoop(); updateScene();
 }
 function sceneView() {
   var last = H.phase === 'reveal' ? H.history[H.history.length - 1] : null;
+  var fin = H.phase === 'finale', lose = fin && H.fin === 'echec';
   return {
     scene: H.sceneState || mergeScene(H.scen.sceneDepart, null), gravite: H.gravite,
     players: H.order.map(function (pid) {
       var p = H.players[pid], mood = null;
       if (last) { var rs = last.results.filter(function (x) { return x.pid === pid; })[0]; if (rs) mood = rs.ok === 1 ? 'ok' : rs.ok === 0.5 ? 'mid' : 'ko'; }
       var pts = 0; if (last) { var rr = last.results.filter(function (x) { return x.pid === pid; })[0]; if (rr) pts = rr.points; }
-      return { pid: pid, name: p.name, role: p.role, couleur: roleById(p.role).couleur, mood: mood, points: pts };
+      if (fin) { mood = lose ? 'ko' : 'ok'; pts = 0; }
+      var fail = isRetro() && ((H.phase === 'reveal' && mood === 'ko') || lose);
+      return { pid: pid, name: p.name, role: p.role, couleur: roleById(p.role).couleur, mood: mood, points: pts, fail: fail, win: fin && !lose };
     })
   };
 }
@@ -371,7 +380,7 @@ function progressHtml() {
   return '<div class="progress">Étape ' + done + ' ' + H.history.concat(cur ? [1] : []).map(function () { return '<i class="on"></i>'; }).join('') + '</div>';
 }
 function stageHtml() {
-  var n = node(), g = gravInfo(H.gravite), rev = H.phase === 'reveal';
+  var n = node(), g = gravInfo(H.gravite), fin = H.phase === 'finale', rev = H.phase === 'reveal' || fin;
   var delta = rev ? H.lastDelta : 0;
   var vid = H.phase === 'video';
   var clock = rev || vid ? '<div class="cd"><div class="n">' + n.heure + '</div><div class="l">Heure du scénario</div></div>'
@@ -380,11 +389,13 @@ function stageHtml() {
     ? '<div class="scene-wrap video"><video id="nodeVideo" src="' + esc(n.video) + '" autoplay playsinline preload="auto"></video><div class="hud hud-r">' + clock + '</div></div>'
     : '<div class="scene-wrap"><div class="scene-slot" id="sceneSlot"></div><div class="hud hud-l">' + gaugeHtml(rev) + '</div><div class="hud hud-r">' + clock + '</div>'
       + (isRetro() && H.phase === 'question' && Date.now() - H.nodeStartedAt < 2500 ? '<div class="lvl"><div class="lvl-n">NIVEAU ' + (H.history.length + 1) + '</div><div class="lvl-t">' + esc(n.titre) + '</div></div>' : '')
+      + (fin ? '<div class="finale ' + (H.fin === 'echec' ? 'lose' : 'win') + '"><div class="fz-t">' + (H.fin === 'echec' ? 'GAME OVER' : 'MISSION ACCOMPLIE !') + '</div><div class="fz-s">' + esc((H.scen.fins[H.fin] || {}).titre || '') + '</div></div>' : '')
       + '</div>';
   h += '<div class="caption"><div class="ic">' + (ICONS[n.icone] || '⚠️') + '</div><div><div class="h">' + n.heure + ' · ' + esc(n.titre) + '</div><p>' + esc(n.recit) + '</p></div></div>';
   h += '<div class="role-grid" id="roles">' + rolesHtml() + '</div>';
   h += '<div class="controls">' + progressHtml() + '<span style="flex:1"></span>'
-    + (rev ? '<button class="btn big" id="bNext">' + (H.nextId.indexOf('fin:') === 0 ? 'Voir le débriefing ▶' : 'Suite du scénario ▶') + '</button>'
+    + (fin ? '<button class="btn big" id="bDebrief">Voir le débriefing ▶</button>'
+           : rev ? '<button class="btn big" id="bNext">' + (H.nextId.indexOf('fin:') === 0 ? 'Fin de la partie ▶' : 'Suite du scénario ▶') + '</button>'
            : vid ? '<button class="btn big" id="bSkip">Passer la vidéo ▶</button>'
            : '<button class="btn ghost" id="bClose">Clore les réponses</button>')
     + '</div>';
@@ -398,7 +409,7 @@ function gaugeHtml(rev) {
     + '</div>';
 }
 function rolesHtml() {
-  var n = node(), rev = H.phase === 'reveal', last = rev ? H.history[H.history.length - 1] : null;
+  var n = node(), rev = H.phase === 'reveal' || H.phase === 'finale', last = rev ? H.history[H.history.length - 1] : null;
   return H.scen.roles.map(function (r) {
     var pids = playersOf(r.id), q = n.questions[r.id];
     var cls = 'role', st = '', extra = '';
@@ -487,6 +498,7 @@ function bindHost() {
   var v = document.getElementById('nodeVideo');
   if (v) { v.onended = beginQuestion; v.onerror = beginQuestion; var pr = v.play(); if (pr && pr.catch) pr.catch(function () { v.muted = true; v.play().catch(function () {}); }); }
   on('bNext', goNext);
+  on('bDebrief', function () { H.phase = 'end'; save(); renderHost(); broadcast(); });
   on('bBot', function () { H.botN++; addPlayer('bot-' + H.botN, 'Virtuel ' + H.botN, true); save(); renderHost(); broadcast(); });
   on('bPrint', function () { window.print(); });
   on('bAgain', resetGame);
@@ -584,8 +596,13 @@ function playerTick() {
   bar.className = 'timebar' + (left < 6000 ? ' urgent' : left < 15000 ? ' warn' : '');
   var t = document.querySelector('[data-tl]'); if (t) t.textContent = Math.ceil(left / 1000) + ' s';
 }
+function goHtml(role) {
+  return '<div class="go-box"><div class="go-av">' + (window.SLCI_SCENE ? SLCI_SCENE.avatar({ seed: P.name, vest: role.couleur, role: role.id, mood: 'ko', size: 90 }) : '') + '</div>'
+    + '<div class="go-t">GAME OVER</div><div class="go-s">… mais l\'équipe continue !</div></div>';
+}
 function renderPlayer() {
   var s = P.st, me = s ? s.players.filter(function (p) { return p.pid === P.pid; })[0] : null;
+  var retroP = !s || (s.style || 'retro') === 'retro';
   var role = me && s.roles.filter(function (r) { return r.id === me.role; })[0];
   var mood = null;
   if (s && s.phase === 'reveal' && s.reveal && s.reveal[P.pid]) { var rr = s.reveal[P.pid]; mood = rr.opt == null ? 'ko' : rr.ok === 1 ? 'ok' : rr.ok === 0.5 ? 'mid' : 'ko'; }
@@ -611,11 +628,14 @@ function renderPlayer() {
   } else if (s.phase === 'reveal') {
     var r = s.reveal && s.reveal[P.pid], q2 = s.node.questions[me.role];
     if (!q2) b = '<div class="big-ic">👀</div><h2 class="center">Résultat sur l\'écran de salle</h2>';
-    else if (!r || r.opt == null) b = '<div class="res ko"><div class="h">⏱ Temps écoulé</div><div class="pts">0 point</div></div><div class="situ">' + esc(r ? r.fb : '') + '</div><div class="situ"><b>Attendu :</b> ' + esc(r ? r.good : '') + '</div>';
-    else b = '<div class="res ' + okClass(r.ok) + '"><div class="h">' + (r.ok === 1 ? '✅ ' : r.ok === 0.5 ? '🟠 ' : '❌ ') + okLabel(r.ok) + '</div><div class="pts">+' + r.points + ' points</div></div>'
+    else if (!r || r.opt == null) b = (retroP ? goHtml(role) : '') + '<div class="res ko"><div class="h">⏱ Temps écoulé</div><div class="pts">0 point</div></div><div class="situ">' + esc(r ? r.fb : '') + '</div><div class="situ"><b>Attendu :</b> ' + esc(r ? r.good : '') + '</div>';
+    else b = (retroP && r.ok === 0 ? goHtml(role) : '') + '<div class="res ' + okClass(r.ok) + '"><div class="h">' + (r.ok === 1 ? '✅ ' : r.ok === 0.5 ? '🟠 ' : '❌ ') + okLabel(r.ok) + '</div><div class="pts">+' + r.points + ' points</div></div>'
       + '<div class="opt ' + (r.ok === 1 ? 'good' : 'bad') + '">' + esc(q2.options[r.opt]) + '</div><div class="situ">' + esc(r.fb) + '</div>'
       + (r.ok !== 1 ? '<div class="situ"><b>Attendu :</b> ' + esc(r.good) + '</div>' : '');
     b += '<p class="center mut">La suite arrive sur l\'écran de salle…</p>';
+  } else if (s.phase === 'finale') {
+    b = (s.finKind === 'echec' ? goHtml(role) : '<div class="center">' + (window.SLCI_SCENE ? SLCI_SCENE.avatar({ seed: P.name, vest: role.couleur, role: role.id, mood: 'ok', size: 110 }) : '') + '</div><div class="win-t">MISSION ACCOMPLIE !</div>')
+      + '<h2 class="center">' + esc(s.fin ? s.fin.titre : '') + '</h2><p class="center mut">Regardez l\'écran de salle.</p>';
   } else if (s.phase === 'end') {
     var rank = s.players.slice().sort(function (a, c) { return c.score - a.score; }).findIndex(function (p) { return p.pid === P.pid; }) + 1;
     b = '<div class="big-ic">🏁</div><h2 class="center">' + esc(s.fin ? s.fin.titre : 'Fin de l\'exercice') + '</h2>'
@@ -625,7 +645,7 @@ function renderPlayer() {
   document.body.classList.toggle('retro', !s || (s.style || 'retro') === 'retro');
   if (s && s.phase === 'reveal' && s.node && P.sfxNode !== s.node.id) {
     P.sfxNode = s.node.id; var mine = s.reveal && s.reveal[P.pid];
-    if (mine) SND.sfx(mine.ok === 1 ? 'bon' : 'mauvais');
+    if (mine) SND.sfx(mine.ok === 1 ? 'bon' : retroP && (mine.ok === 0 || mine.opt == null) ? 'chute' : 'mauvais');
   }
   app.innerHTML = (LIVE ? '' : '<div class="banner">Mode démo</div>') + '<div class="ph">' + top + '<div class="ph-body">' + b + '</div></div>';
   app.querySelectorAll('[data-opt]').forEach(function (btn) {
