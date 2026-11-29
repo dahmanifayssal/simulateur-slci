@@ -171,7 +171,7 @@ function broadcast() {
   if (!H || !hostNet) return;
   var n = H.nodeId ? node() : null;
   var pub = {
-    t: 'state', code: H.code, phase: H.phase, titre: H.scen.titre, gravite: H.gravite, style: H.style || 'retro',
+    t: 'state', code: H.code, phase: H.phase, titre: H.scen.titre, gravite: H.gravite, style: H.style || 'retro', round: H.round || 0,
     roles: H.scen.roles.map(function (r) { return { id: r.id, nom: r.nom, couleur: r.couleur, mission: r.mission }; }),
     players: H.order.map(function (pid) { var p = H.players[pid]; return { pid: pid, name: p.name, role: p.role, score: p.score }; }),
     node: null, answered: Object.keys(H.answers), remaining: H.phase === 'question' ? Math.max(0, H.endsAt - Date.now()) : 0,
@@ -294,6 +294,7 @@ function topbar() {
     + '<div class="topbar"><div class="t">🔥 ' + esc(H.scen.titre) + '</div>'
     + '<div class="blk"><div class="k">Code</div><div class="v">' + H.code + '</div></div>'
     + '<div class="blk"><div class="k">Chrono exercice</div><div class="v" data-chrono>00:00</div></div>'
+    + (H.phase !== 'lobby' ? '<button class="btn ghost fs-btn" id="bRestart" title="Remettre la partie à zéro">↺ Recommencer</button>' : '')
     + '<button class="btn ghost fs-btn" id="bSnd" title="Musique et effets sonores">' + (SND.isOn() ? '🔊 Son' : '🔇 Muet') + '</button>'
     + '<button class="btn ghost fs-btn" id="bFs" title="Plein écran (touche F)">⛶ Plein écran</button></div>';
 }
@@ -488,7 +489,10 @@ function bindHost() {
   on('bNext', goNext);
   on('bBot', function () { H.botN++; addPlayer('bot-' + H.botN, 'Virtuel ' + H.botN, true); save(); renderHost(); broadcast(); });
   on('bPrint', function () { window.print(); });
-  on('bAgain', function () { H.phase = 'lobby'; H.history = []; H.nodeId = null; H.fin = null; H.gravite = H.scen.graviteInitiale; H.startedAt = 0; H.order.forEach(function (p) { H.players[p].score = 0; }); save(); renderHost(); broadcast(); });
+  on('bAgain', resetGame);
+  on('bRestart', function () {
+    if (window.confirm('Recommencer la partie depuis le début ?\n\nLes scores, le chrono et la situation sont remis à zéro. Les participants restent connectés.')) resetGame();
+  });
   on('bNew', function () { localStorage.removeItem('slci-host-' + H.code); location.href = baseUrl(); });
   on('bExp', function () {
     var b = new Blob([JSON.stringify(H.scen, null, 2)], { type: 'application/json' }), a = document.createElement('a');
@@ -507,6 +511,16 @@ function bindHost() {
   };
   app.querySelectorAll('[data-role]').forEach(function (sel) { sel.onchange = function () { H.players[sel.dataset.role].role = sel.value; save(); renderHost(); broadcast(); }; });
   app.querySelectorAll('[data-kick]').forEach(function (b) { b.onclick = function () { var pid = b.dataset.kick; delete H.players[pid]; H.order = H.order.filter(function (p) { return p !== pid; }); save(); renderHost(); broadcast(); }; });
+}
+function resetGame() {
+  botTimers.forEach(clearTimeout); botTimers = [];
+  SND.stopMusic();
+  H.phase = 'lobby'; H.history = []; H.nodeId = null; H.fin = null; H.nextId = null; H.answers = {};
+  H.gravite = H.scen.graviteInitiale; H.lastDelta = 0; H.startedAt = 0; H.endedAt = 0; H.sceneState = null;
+  H.order.forEach(function (p) { H.players[p].score = 0; });
+  H.round = (H.round || 0) + 1;
+  if (window.SLCI_SCENE) SLCI_SCENE.reset();
+  save(); renderHost(); broadcast();
 }
 function toggleFs() {
   try {
@@ -553,6 +567,7 @@ function startPlayer(code, name) {
 function onPlayerMsg(m) {
   if (!m || m.t !== 'state' || m.code !== P.code) return;
   var prev = P.st; P.st = m;
+  if ((m.round || 0) !== (P.round || 0)) { P.round = m.round || 0; P.picked = {}; P.sfxNode = null; prev = null; }
   var me = m.players.filter(function (p) { return p.pid === P.pid; })[0];
   P.joined = !!me;
   if (m.phase === 'question') P.localEnds = Date.now() + m.remaining;
