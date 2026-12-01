@@ -298,3 +298,11 @@ body.retro .hud,body.retro .lvl{z-index:4}
 .obs-note{margin-top:10px!important;font-size:13px;color:#FDE68A!important}
 .pchip.obs{opacity:.7;border-style:dashed!important}
 #selMax{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+
+/* ---------- plein écran : la scène prend la place des cartes de rôles ---------- */
+.ans-count{font-size:12px;color:#E2E8F0;margin-top:6px;font-weight:700}
+body.retro .ans-count{font-family:"Pixel",monospace;font-size:9px;line-height:1.6}
+:fullscreen .game-roles{display:none}
+:fullscreen .scene-wrap{width:min(100%,calc((100vh - 275px) * 1000 / 520))}
+:fullscreen .scene-wrap.video{width:min(100%,calc((100vh - 275px) * 16 / 9))}
+:fullscreen .caption{width:min(100%,calc((100vh - 275px) * 1000 / 520))}

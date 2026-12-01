@@ -404,7 +404,7 @@ function introHtml() {
     + '<div class="hud hud-l">' + gaugeHtml(false) + '</div>'
     + '<div class="hud hud-r"><div class="cd"><div class="n">' + esc((H.scen.noeuds[H.scen.debut] || {}).heure || '') + '</div><div class="l">Heure de départ</div></div></div></div>'
     + '<div class="caption"><div class="ic">🏢</div><div><div class="h">Situation de départ</div><p>' + esc(H.scen.intro) + '</p></div></div>'
-    + '<div class="role-grid">' + H.scen.roles.map(function (r) {
+    + '<div class="role-grid game-roles">' + H.scen.roles.map(function (r) {
         var t = playersOf(r.id), o = obsOf(r.id).length;
         var n = t.map(function (pid) { return ((H.ready || {})[pid] ? '✅ ' : '⏳ ') + esc(H.players[pid].name); }).join('<br>');
         return '<div class="role' + (t.length ? '' : ' vacant') + '" style="--rc:' + r.couleur + '"><div class="rn">' + esc(r.nom) + '</div><div class="rp">' + (n || '<b class="vac">RÔLE NON TENU</b>') + (o ? '<br><span class="mut">+ ' + o + ' obs.</span>' : '') + '</div>'
@@ -421,7 +421,7 @@ function stageHtml() {
   var delta = rev ? H.lastDelta : 0;
   var vid = H.phase === 'video';
   var clock = rev || vid ? '<div class="cd"><div class="n">' + n.heure + '</div><div class="l">Heure du scénario</div></div>'
-           : '<div class="cd" data-cd><div class="n">' + n.duree + '</div><div class="l">secondes</div></div>';
+           : '<div class="cd" data-cd><div class="n">' + n.duree + '</div><div class="l">secondes</div></div><div class="ans-count" id="ansCount">' + ansCountTxt() + '</div>';
   var h = vid
     ? '<div class="scene-wrap video"><video id="nodeVideo" src="' + esc(n.video) + '" autoplay playsinline preload="auto"></video><div class="hud hud-r">' + clock + '</div></div>'
     : '<div class="scene-wrap"><div class="scene-slot" id="sceneSlot"></div><div class="hud hud-l">' + gaugeHtml(rev) + '</div><div class="hud hud-r">' + clock + '</div>'
@@ -429,7 +429,7 @@ function stageHtml() {
       + (fin ? '<div class="finale ' + (H.fin === 'echec' ? 'lose' : 'win') + '"><div class="fz-t">' + (H.fin === 'echec' ? 'GAME OVER' : 'MISSION ACCOMPLIE !') + '</div><div class="fz-s">' + esc((H.scen.fins[H.fin] || {}).titre || '') + '</div></div>' : '')
       + '</div>';
   h += '<div class="caption"><div class="ic">' + (ICONS[n.icone] || '⚠️') + '</div><div><div class="h">' + n.heure + ' · ' + esc(n.titre) + '</div><p>' + esc(n.recit) + '</p></div></div>';
-  h += '<div class="role-grid" id="roles">' + rolesHtml() + '</div>';
+  h += '<div class="role-grid game-roles" id="roles">' + rolesHtml() + '</div>';
   h += '<div class="controls">' + progressHtml() + '<span style="flex:1"></span>'
     + (fin ? '<button class="btn big" id="bDebrief">Voir le débriefing ▶</button>'
            : rev ? '<button class="btn big" id="bNext">' + (H.nextId.indexOf('fin:') === 0 ? 'Fin de la partie ▶' : 'Suite du scénario ▶') + '</button>'
@@ -474,7 +474,11 @@ function rolesHtml() {
     return '<div class="' + cls + '" style="--rc:' + r.couleur + '"><div class="rn">' + esc(r.nom) + '</div><div class="rp">' + pids.map(function (p) { return esc(H.players[p].name); }).join(', ') + (oc ? ' <span class="mut">+ ' + oc + ' obs.</span>' : '') + '</div><div class="st">' + st + '</div>' + extra + '</div>';
   }).join('');
 }
-function renderRoles() { var el = document.getElementById('roles'); if (el && H.phase === 'question') el.innerHTML = rolesHtml(); }
+function ansCountTxt() { var e = H.nodeId ? expectedPids() : []; return e.filter(function (p) { return H.answers[p]; }).length + ' / ' + e.length + ' réponses'; }
+function renderRoles() {
+  var el = document.getElementById('roles'); if (el && H.phase === 'question') el.innerHTML = rolesHtml();
+  var ac = document.getElementById('ansCount'); if (ac) ac.textContent = ansCountTxt();
+}
 
 function debriefHtml() {
   var fin = H.scen.fins[H.fin] || { titre: 'Fin', texte: '' }, g = gravInfo(H.gravite), total = H.endedAt - H.startedAt;
