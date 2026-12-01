@@ -31,19 +31,22 @@ Aucun compte n'est nécessaire et aucune donnée n'est enregistrée sur un serve
 
 Le contenu des scénarios (bonnes réponses, explications) est à relire et à adapter aux procédures internes de chaque site.
 
-## Fichiers
+## Développement
 
-| Fichier | Rôle |
-|---|---|
-| `index.html` | page unique (accueil, écran de salle, téléphone) |
-| `app.js` | moteur du jeu et synchronisation |
-| `scenarios.js` | premier scénario et description du format |
-| `scenarios/*.js` | un fichier par scénario supplémentaire |
-| `scene.js` | scène animée et avatars (dessinés en SVG, sans image externe) |
-| `styles.css` | mise en forme |
-| `config.js` | adresse du serveur temps réel |
-| `audio.js` | musique et effets sonores 8 bits (Web Audio) |
-| `libs/` | QR code (qrcode-generator, MIT), client Supabase (MIT), police Press Start 2P (SIL OFL, licence dans `libs/fonts/`) |
+Le code est en TypeScript, assemblé avec Vite. Il faut Node.js 20 ou plus récent.
+
+```
+npm install
+npm run dev        # serveur de développement : http://localhost:5173
+npm test           # tests unitaires du moteur et des scénarios (Vitest)
+npm run build      # vérification des types puis site prêt à publier dans dist/
+npm run test:e2e   # joue les six scénarios dans un navigateur sans écran (Playwright, après le build)
+npm run check      # tout ce qui précède
+```
+
+Le dossier `dist/` est le site à publier : des fichiers statiques, plus `config.js` (réglages lus au démarrage, modifiables sans reconstruire). Organisation du code : voir [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Format des scénarios : [`docs/SCENARIOS.md`](docs/SCENARIOS.md).
+
+Bibliothèques : QR code (qrcode-generator, MIT), client Supabase (MIT, chargé seulement en mode réel), police Press Start 2P (SIL OFL, licence dans `public/fonts/`).
 
 ## Deux modes
 
@@ -52,8 +55,8 @@ Le contenu des scénarios (bonnes réponses, explications) est à relire et à a
 **Mode réel (vrais téléphones)** : la synchronisation passe par Supabase Realtime (canal « broadcast », sans table ni base de données).
 
 1. Créer un projet Supabase dédié (région Europe).
-2. Copier l'URL du projet et la clé publique (anon / publishable) dans `config.js`.
-3. Publier le dossier sur un site Netlify séparé (glisser-déposer du dossier, ou dépôt GitHub relié).
+2. Copier l'URL du projet et la clé publique (anon / publishable) dans `public/config.js` (ou directement dans `dist/config.js` d'un site déjà construit).
+3. Publier le dossier `dist/` (GitHub Pages par le workflow fourni, Netlify, ou n'importe quel serveur web).
 4. Ouvrir le site sur l'ordinateur de la salle → « Créer une partie ». Les téléphones scannent le QR code.
 
 ## Créer un scénario
@@ -62,11 +65,11 @@ Sur l'écran d'attente, « Télécharger le scénario (.json) » fournit le scé
 
 ## Ajouter une vidéo à une étape
 
-Déposez le fichier dans un dossier `videos/` du site et ajoutez `video: 'videos/nom.mp4'` à l'étape voulue dans `scenarios.js` (ou dans le fichier JSON importé). La vidéo se lance automatiquement ; l'animateur peut la passer. Le compte à rebours ne démarre qu'à la fin de la vidéo. Utilisez du MP4 (H.264), 30 à 60 secondes au plus.
+Déposez le fichier dans un dossier `videos/` du site et ajoutez `"video": "videos/nom.mp4"` à l'étape voulue dans le fichier du scénario (`src/scenarios/*.json`, ou le fichier JSON importé). Les fichiers placés dans `public/videos/` sont copiés tels quels dans `dist/videos/`. La vidéo se lance automatiquement ; l'animateur peut la passer. Le compte à rebours ne démarre qu'à la fin de la vidéo. Utilisez du MP4 (H.264), 30 à 60 secondes au plus.
 
 ## Animer un autre scénario
 
-La scène se pilote avec `sceneDepart` (scénario), puis `scene` et `sceneApres` (étapes). Les valeurs possibles sont décrites en tête de `scene.js`. Chaque scénario choisit son décor avec `decor` : `bureaux`, `cuisine`, `entrepot`, `mrs` (maison de repos, de nuit) ou `labo` (hôpital). Les décors sont définis dans `scene.js` (objet `DECORS`) : position du feu, porte coupe-feu, compartiments, occupants et mobilier.
+La scène se pilote avec `sceneDepart` (scénario), puis `scene` et `sceneApres` (étapes). Les valeurs possibles sont décrites dans [`docs/SCENARIOS.md`](docs/SCENARIOS.md) (type `SceneState` dans `src/types.ts`). Chaque scénario choisit son décor avec `decor` : `bureaux`, `cuisine`, `entrepot`, `mrs` (maison de repos, de nuit) ou `labo` (hôpital). Chaque décor est un fichier de `src/scene/decors/` : position du feu, porte coupe-feu, compartiments, occupants et mobilier.
 
 ## Limites du prototype
 

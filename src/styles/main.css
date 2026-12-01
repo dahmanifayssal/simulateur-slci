@@ -1,0 +1,12 @@
+/* Feuilles de style du simulateur, dans l'ordre de la cascade (ne pas réordonner : les sections suivantes affinent les précédentes). */
+@import './base.css';
+@import './home.css';
+@import './host.css';
+@import './debrief.css';
+@import './phone.css';
+@import './scene.css';
+@import './hud.css';
+@import './retro.css';
+@import './finale.css';
+@import './roles.css';
+@import './fullscreen.css';

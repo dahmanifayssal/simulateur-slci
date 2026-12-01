@@ -1,0 +1,52 @@
+/* Style rétro (option de partie) */
+@font-face{font-family:"Pixel";src:url("../assets/fonts/press-start-2p.woff2") format("woff2");font-display:swap}
+.seg{display:inline-flex;align-items:center;gap:0;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg-l{padding:0 10px;color:var(--mut);font-size:13px}
+.seg button{background:transparent;color:var(--txt);padding:10px 14px;border-radius:0;font-weight:700}
+.seg button.on{background:var(--acc);color:#04201C}
+.pop{animation:popup 1.8s ease-out forwards}
+@keyframes popup{0%{transform:translateY(8px);opacity:0}15%{opacity:1}70%{opacity:1}100%{transform:translateY(-26px);opacity:0}}
+.lvl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;background:rgba(7,19,31,.55);animation:lvl 2.4s steps(12) forwards}
+.lvl-n{font-family:"Pixel",monospace;font-size:clamp(28px,4vw,56px);color:#FDE047;text-shadow:4px 4px 0 #7C2D12}
+.lvl-t{font-family:"Pixel",monospace;font-size:clamp(14px,1.6vw,24px);color:#fff;text-shadow:3px 3px 0 #000;text-transform:uppercase;text-align:center;padding:0 20px;line-height:1.5}
+@keyframes lvl{0%{opacity:0;transform:scale(1.15)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+
+body.retro .topbar .t,body.retro .topbar .v,body.retro .hud .cd .n,body.retro .hud .l,body.retro .hud .lab,body.retro .hud .delta,
+body.retro .caption .h,body.retro .btn,body.retro .seg button,body.retro .card h3,body.retro .role .rn,body.retro .progress,
+body.retro .qr-box .code,body.retro .home h1,body.retro .panel h2,body.retro .ph-top .rl,body.retro .ph-top .sc,body.retro .ph h2,body.retro .res .h,body.retro .res .pts,body.retro .rolecard .n,body.retro .lobby h2,body.retro .lobby h3{font-family:"Pixel",monospace;letter-spacing:0;line-height:1.5}
+body.retro .topbar .t{font-size:14px}
+body.retro .topbar .v{font-size:18px}
+body.retro .hud .cd .n{font-size:clamp(24px,2.6vw,40px);line-height:1.2}
+body.retro .hud .l,body.retro .hud .cd .l{font-size:9px}
+body.retro .hud .lab{font-size:11px}
+body.retro .hud .delta{font-size:10px}
+body.retro .caption .h{font-size:10px}
+body.retro .btn,body.retro .seg button{font-size:12px;border-radius:0;box-shadow:4px 4px 0 #000;transition:transform .05s}
+body.retro .btn.big{font-size:14px;padding:16px 22px}
+body.retro .btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+body.retro .seg{border-radius:0;box-shadow:4px 4px 0 #000}
+body.retro .seg button{box-shadow:none}
+body.retro .card h3{font-size:13px;color:#FDE047}
+body.retro .role .rn{font-size:10px}
+body.retro .progress{font-size:10px}
+body.retro .ph h2,body.retro .rolecard .n{font-size:15px}
+body.retro .res .h{font-size:16px}
+body.retro .res .pts{font-size:12px}
+body.retro .ph-top .rl,body.retro .ph-top .sc{font-size:9px}
+body.retro .lobby h2{font-size:18px}
+body.retro .lobby h3{font-size:12px}
+body.retro .home h1{font-size:24px}
+body.retro .panel h2{font-size:15px}
+body.retro .qr-box .code{font-size:36px}
+body.retro .scene-wrap,body.retro .caption,body.retro .hud,body.retro .card,body.retro .role,body.retro .panel,body.retro .qr-box,body.retro .opt,body.retro .res,body.retro .rolecard,body.retro .situ,body.retro .pchip{border-radius:0}
+body.retro .scene-wrap{border:4px solid #000;box-shadow:8px 8px 0 #000}
+body.retro .hud{border:3px solid #fff;box-shadow:4px 4px 0 #000;background:rgba(7,19,31,.88);backdrop-filter:none}
+body.retro .caption,body.retro .card,body.retro .role,body.retro .panel{border:3px solid #24466E;box-shadow:5px 5px 0 #000}
+body.retro .opt{box-shadow:4px 4px 0 #000;border-width:3px}
+body.retro .hud .gauge .bar,body.retro .hud .gauge .fill{border-radius:0}
+body.retro .hud .gauge .fill{background-image:repeating-linear-gradient(90deg,transparent 0 10px,rgba(0,0,0,.35) 10px 12px)!important}
+body.retro .scene-svg{shape-rendering:crispEdges}
+body.retro .scene-svg text{shape-rendering:auto}
+body.retro .scene-svg .pop,body.retro .scene-svg text{font-family:"Pixel",monospace;font-size-adjust:.5}
+body.retro .scene-wrap::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.35));z-index:3}
+body.retro .hud,body.retro .lvl{z-index:4}

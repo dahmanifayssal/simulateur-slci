@@ -1,0 +1,13 @@
+/* Accueil */
+.home{max-width:960px;margin:0 auto;padding:40px 20px}
+.home h1{font-size:34px;margin:0 0 6px}
+.home .sub{color:var(--mut);margin:0 0 32px;font-size:17px}
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:24px}
+.panel h2{margin:0 0 8px;font-size:22px}
+.panel p{color:var(--mut);margin:0 0 18px;line-height:1.5}
+.field{display:block;margin-bottom:14px}
+.field span{display:block;font-size:13px;color:var(--mut);margin-bottom:6px;font-weight:600}
+.field input,.field select{width:100%;padding:14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--txt);font-size:18px}
+.field input.code{text-transform:uppercase;letter-spacing:.3em;font-weight:800;text-align:center;font-size:26px}
+@media (max-width:720px){.home-grid{grid-template-columns:1fr}.home{padding:24px 16px}.home h1{font-size:26px}}
