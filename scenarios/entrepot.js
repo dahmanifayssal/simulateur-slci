@@ -14,7 +14,8 @@ window.SLCI_SCENARIOS.push({
     { id: 'epi', nom: 'Équipier de 1re intervention', court: 'Équipier', couleur: '#EF4444', mission: "Vous connaissez la zone de charge, les arrêts d'urgence et les extincteurs." },
     { id: 'sf', nom: 'Serre-file', court: 'Serre-file', couleur: '#10B981', mission: "Vous faites évacuer les allées, l'atelier et les vestiaires, malgré le bruit." },
     { id: 'acc', nom: 'Agent de quai, appel et accueil des secours', court: 'Quai', couleur: '#3B82F6', mission: "Vous appelez le 112, ouvrez l'accès du site et guidez les pompiers." },
-    { id: 'sec', nom: 'Secouriste', court: 'Secouriste', couleur: '#A855F7', mission: "Vous prenez en charge les personnes incommodées." }
+    { id: 'sec', nom: 'Secouriste', court: 'Secouriste', couleur: '#A855F7', mission: "Vous prenez en charge les personnes incommodées." },
+    { id: 'tech', nom: "Technicien de maintenance", court: 'Technique', couleur: '#0EA5E9', mission: "Vous gérez les installations : coupure des énergies selon la procédure, ascenseurs, portes coupe-feu, désenfumage, accès des secours, et vous informez les pompiers sur les installations." },
   ],
   noeuds: {
     charge: {
@@ -23,6 +24,14 @@ window.SLCI_SCENARIOS.push({
       sceneApres: { alarme: 'gen', evac: 'partiel', avatars: { chef: 'entree', epi: 'feu-porte', sf: 'etage2', acc: 'entree', sec: 'rassemblement' } },
       recit: "Une flamme apparaît au pied d'un chargeur de batterie. Fumée âcre, crépitements. Des bouteilles de GPL pour chariots sont stockées à quelques mètres. Dans les allées, personne ne semble avoir remarqué.",
       questions: {
+        tech: { q: "Une batterie brûle au chargeur. Que faites-vous ?", options: [
+          { t: "Je coupe l'alimentation des chargeurs au tableau ou à l'arrêt d'urgence et je fais dégager les accès pour les secours", ok: 1, g: -5, fb: "Exact." },
+          { t: "Je débranche à la main la prise du chargeur en feu", ok: 0, g: 15, fb: "Danger : vous vous exposez au feu et au risque électrique." }
+        ]},
+        sec: { q: "L'alarme sonne. Que faites-vous ?", options: [
+          { t: "Je prends la trousse, j'enfile mon gilet et je rejoins le point de rassemblement", ok: 1, g: -3, fb: "Exact." },
+          { t: "Je vais voir la zone de charge", ok: 0, g: 8, fb: "Non : votre place est au point de rassemblement." }
+        ]},
         epi: { q: 'Départ de feu au chargeur de batterie. Que faites-vous ?', options: [
           O("Je fais couper l'alimentation des chargeurs par l'arrêt d'urgence, j'attaque le départ de feu avec un extincteur adapté aux risques électriques en gardant une issue derrière moi, et je recule si la batterie continue de s'emballer", 1, -10, "Exact : on coupe d'abord le courant, on n'attaque que si c'est sans danger, et on se retire si la batterie s'emballe (les batteries au lithium peuvent se rallumer)."),
           O('Je lance un seau d\'eau sur la batterie sans couper le courant', 0, 20, 'Danger : risque d\'électrocution et de réaction de la batterie.'),
@@ -51,6 +60,14 @@ window.SLCI_SCENARIOS.push({
       sceneApres: { evac: 'total', pompiers: true, avatars: { chef: 'rassemblement', epi: 'rassemblement', sf: 'rassemblement', acc: 'pompiers', sec: 'rassemblement' } },
       recit: "Le départ de feu est éteint, mais la batterie reste très chaude et fume par moments. Les bouteilles de GPL sont toujours à quelques mètres.",
       questions: {
+        tech: { q: "Le feu est éteint. Que faites-vous ?", options: [
+          { t: "Je laisse la zone de charge hors tension et je vérifie que le sprinkleur et la détection restent en service", ok: 1, g: -4, fb: "Exact." },
+          { t: "Je remets les chargeurs sous tension pour les autres chariots", ok: 0, g: 12, fb: "Non : la zone reste hors service jusqu'au contrôle." }
+        ]},
+        sec: { q: "Un cariste a les yeux qui piquent après la fumée de batterie. Que faites-vous ?", options: [
+          { t: "Je rince ses yeux abondamment à l'eau pendant au moins 15 minutes et je le fais examiner", ok: 1, g: -3, fb: "Exact." },
+          { t: "Je lui dis de se frotter les yeux", ok: 0, g: 5, fb: "Non : frotter aggrave l'irritation." }
+        ]},
         epi: { q: 'La batterie fume encore. Que faites-vous ?', options: [
           O("Je n'y touche plus, j'établis une distance de sécurité, je surveille et je signale le risque de reprise", 1, -5, "Exact : une batterie peut se rallumer longtemps après l'extinction."),
           O('Je mets un autre chariot à charger sur la borne voisine', 0, 12, 'Non : la zone doit rester hors service.')
@@ -77,6 +94,14 @@ window.SLCI_SCENARIOS.push({
       sceneApres: { evac: 'total', pompiers: true, avatars: { chef: 'rassemblement', epi: 'rassemblement', sf: 'rassemblement', acc: 'pompiers', sec: 'rassemblement' } },
       recit: "Le feu s'étend aux palettes et aux cartons. Les exutoires de fumée s'ouvrent sur le toit, mais la fumée noire descend dans les allées.",
       questions: {
+        tech: { q: "Le feu atteint les rayonnages. Que faites-vous ?", options: [
+          { t: "Je vérifie que les exutoires sont ouverts et je signale aux pompiers l'état du sprinkleur et des réserves d'eau, sans retourner dans l'entrepôt", ok: 1, g: -5, fb: "Exact : les exutoires évacuent la fumée et la chaleur." },
+          { t: "Je ferme les exutoires pour ne pas attiser le feu", ok: 0, g: 12, fb: "Non : sans exutoires, la fumée et la chaleur s'accumulent dans l'entrepôt." }
+        ]},
+        sec: { q: "Un collègue s'est tordu la cheville en courant. Que faites-vous ?", options: [
+          { t: "Je l'aide à rejoindre le point de rassemblement, je l'installe et je surveille", ok: 1, g: -3, fb: "Exact." },
+          { t: "Je le laisse dans l'allée, les pompiers le trouveront", ok: 0, g: 10, fb: "Non : il est exposé à la fumée." }
+        ]},
         chef: { q: 'Le feu atteint les rayonnages. Votre décision ?', options: [
           O("Retrait immédiat de tout le monde, plus aucune tentative d'extinction, évacuation totale", 1, -6, "Exact : un feu de stockage en hauteur dépasse très vite la première intervention."),
           O("J'envoie deux équipiers avec le RIA (robinet d'incendie armé) attaquer le rayonnage", 0, 15, "Non : à ce stade, le risque d'effondrement et de fumées toxiques est trop élevé.")
@@ -102,6 +127,10 @@ window.SLCI_SCENARIOS.push({
       scene: { evac: 'total', pompiers: true, victime: true, manquant: true, avatars: { chef: 'rassemblement', epi: 'rassemblement', sf: 'rassemblement', acc: 'pompiers', sec: 'victime' } },
       recit: "Un intérimaire arrivé ce matin manque à l'appel. Un chauffeur routier veut déplacer son camion à quai. Un cariste qui a traversé la fumée tousse beaucoup.",
       questions: {
+        tech: { q: "Que transmettez-vous aux pompiers ?", options: [
+          { t: "Les plans, les coupures faites, l'emplacement du GPL, des batteries, des vannes du sprinkleur et des bouches d'incendie", ok: 1, g: -3, fb: "Exact." },
+          { t: "Rien", ok: 0, g: 6, fb: "Vous êtes la référence pour les installations." }
+        ]},
         chef: { q: "L'intérimaire manque. Que faites-vous ?", options: [
           O("Je vérifie la liste de pointage et j'informe immédiatement les pompiers de son dernier poste connu ; personne ne rentre", 1, -5, "Exact."),
           O('J\'envoie un collègue le chercher', 0, 20, 'Non : vous risquez une deuxième victime.')
@@ -130,6 +159,10 @@ window.SLCI_SCENARIOS.push({
       scene: { feu: 'eteint', fumee: 'leger', alarme: null, manquant: false, comptage: true, avatars: { chef: 'pompiers', epi: 'rassemblement', sf: 'rassemblement', acc: 'rassemblement', sec: 'victime' } },
       recit: "L'intérimaire était allé chercher un café au bâtiment voisin. Les pompiers ont sécurisé l'entrepôt. La zone de charge est hors service.",
       questions: {
+        tech: { q: "Avant la reprise ?", options: [
+          { t: "Je fais contrôler les chargeurs par un électricien et remettre en service le sprinkleur et les exutoires par des techniciens", ok: 1, g: -3, fb: "Exact." },
+          { t: "Je relance tout pour reprendre l'activité", ok: 0, g: 10, fb: "Non." }
+        ]},
         chef: { q: 'Avant la reprise ?', options: [
           O("La zone de charge reste condamnée jusqu'au contrôle des chargeurs et des batteries, et on analyse la cause", 1, -3, "Exact."),
           O('On reprend normalement', 0, 10, 'Non : la cause doit être identifiée et corrigée.')

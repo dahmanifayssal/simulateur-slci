@@ -288,3 +288,13 @@ body.retro .hud,body.retro .lvl{z-index:4}
 
 .gas{animation:gasdrift 4s ease-in-out infinite alternate}
 @keyframes gasdrift{from{transform:translate(0,0)}to{transform:translate(-8px,-4px)}}
+
+/* ---------- rôles fixés ---------- */
+.role.vacant{border:2px dashed #DC2626;opacity:1}
+.vac{color:#F87171;letter-spacing:.06em}
+.fiche{margin:8px 0 0;padding-left:16px;font-size:12.5px;color:#CBD5E1;line-height:1.4}
+.fiche li{margin-bottom:3px}
+.rolecard .fiche{font-size:14.5px;color:#E2E8F0}
+.obs-note{margin-top:10px!important;font-size:13px;color:#FDE68A!important}
+.pchip.obs{opacity:.7;border-style:dashed!important}
+#selMax{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:2px 6px}

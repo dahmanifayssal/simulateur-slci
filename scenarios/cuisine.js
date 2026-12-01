@@ -14,7 +14,8 @@ window.SLCI_SCENARIOS.push({
     { id: 'epi', nom: 'Cuisinier, équipier de 1re intervention', court: 'Cuisinier', couleur: '#EF4444', mission: "Vous êtes devant la friteuse. Vous connaissez les moyens d'extinction de la cuisine." },
     { id: 'sf', nom: 'Serre-file du restaurant', court: 'Serre-file', couleur: '#10B981', mission: "Vous faites sortir les convives dans le calme et vérifiez que la salle est vide." },
     { id: 'acc', nom: 'Caisse, appel et accueil des secours', court: 'Accueil', couleur: '#3B82F6', mission: "Vous appelez le 112 et vous guidez les pompiers." },
-    { id: 'sec', nom: 'Secouriste', court: 'Secouriste', couleur: '#A855F7', mission: "Vous soignez les blessés, notamment les brûlures." }
+    { id: 'sec', nom: 'Secouriste', court: 'Secouriste', couleur: '#A855F7', mission: "Vous soignez les blessés, notamment les brûlures." },
+    { id: 'tech', nom: "Responsable technique", court: 'Technique', couleur: '#0EA5E9', mission: "Vous gérez les installations : coupure des énergies selon la procédure, ascenseurs, portes coupe-feu, désenfumage, accès des secours, et vous informez les pompiers sur les installations." },
   ],
   noeuds: {
     friteuse: {
@@ -23,6 +24,11 @@ window.SLCI_SCENARIOS.push({
       sceneApres: { alarme: 'gen', evac: 'partiel', avatars: { chef: 'entree', epi: 'cuisine', sf: 'couloir', acc: 'entree', sec: 'rassemblement' } },
       recit: "Une friteuse s'enflamme : flammes d'environ un mètre, fumée grasse sous la hotte. Un commis s'est brûlé la main avec des projections d'huile. En salle, les convives se lèvent.",
       questions: {
+        tech: { q: "Feu en cuisine. Quelle installation actionnez-vous ?", options: [
+          { t: "L'arrêt d'urgence de la cuisine (gaz et électricité des appareils) et, s'il existe, le système d'extinction automatique de la hotte", ok: 1, g: -5, fb: "Exact : couper l'énergie arrête la source de chaleur." },
+          { t: "J'ouvre les fenêtres de la cuisine pour évacuer la fumée", ok: 0, g: 10, fb: "Non : l'apport d'air active le feu." },
+          { t: "Rien, le cuisinier s'en occupe", ok: 0, g: 8, fb: "Non : les coupures sont votre rôle." }
+        ]},
         epi: { q: "L'huile de la friteuse brûle. Que faites-vous ?", options: [
           O("Je coupe l'alimentation de la friteuse et j'étouffe le feu avec le couvercle ou la couverture anti-feu, ou avec l'extincteur classe F", 1, -15, "Exact : un feu d'huile (classe F) s'éteint en le privant d'air et en refroidissant l'huile. Couper la source de chaleur évite la reprise."),
           O("Je jette un récipient d'eau sur la friteuse", 0, 30, "Danger majeur : l'eau se vaporise instantanément sous l'huile brûlante et projette une boule de feu."),
@@ -58,6 +64,14 @@ window.SLCI_SCENARIOS.push({
       sceneApres: { evac: 'total', pompiers: true, avatars: { chef: 'rassemblement', epi: 'rassemblement', sf: 'rassemblement', acc: 'pompiers', sec: 'rassemblement' } },
       recit: "Le feu de la friteuse est étouffé. De la fumée stagne dans la cuisine, l'alarme sonne et le restaurant se vide.",
       questions: {
+        tech: { q: "Le feu est étouffé. Que faites-vous de l'extraction de la hotte ?", options: [
+          { t: "Je la laisse à l'arrêt et je fais contrôler la hotte et la gaine avant toute remise en route", ok: 1, g: -4, fb: "Exact : un feu peut couver dans les graisses de la gaine." },
+          { t: "Je remets l'extraction en route pour évacuer la fumée", ok: 0, g: 12, fb: "Non : l'aspiration peut relancer un feu caché dans la gaine." }
+        ]},
+        sec: { q: "La main du commis n'a été refroidie que 5 minutes. Que faites-vous ?", options: [
+          { t: "Je poursuis le refroidissement à l'eau tiède jusqu'à une vingtaine de minutes au total", ok: 1, g: -3, fb: "Exact." },
+          { t: "C'est suffisant, je fais un pansement serré", ok: 0, g: 5, fb: "Non : le refroidissement est trop court et un pansement serré gêne si la main gonfle." }
+        ]},
         epi: { q: 'Le feu est étouffé. Que faites-vous ensuite ?', options: [
           O("Je laisse le couvercle ou la couverture en place, je ne déplace pas la friteuse, je surveille à distance et je signale le matériel utilisé", 1, -5, "Exact : l'huile reste brûlante longtemps et peut se rallumer au contact de l'air."),
           O('Je soulève le couvercle pour vérifier', 0, 12, "Non : l'apport d'air peut rallumer l'huile encore très chaude."),
@@ -85,6 +99,14 @@ window.SLCI_SCENARIOS.push({
       sceneApres: { evac: 'total', pompiers: true, avatars: { chef: 'rassemblement', epi: 'rassemblement', sf: 'rassemblement', acc: 'pompiers', sec: 'rassemblement' } },
       recit: "Le feu a gagné la hotte : les graisses s'enflamment et le feu monte dans la gaine d'extraction. De la fumée apparaît dans les bureaux du 1er et du 2e.",
       questions: {
+        tech: { q: "Le feu monte dans la gaine. Que faites-vous ?", options: [
+          { t: "Je confirme la coupure des énergies de la cuisine, j'arrête la ventilation et je signale aux pompiers le tracé de la gaine et ses trappes d'accès", ok: 1, g: -6, fb: "Exact." },
+          { t: "Je mets l'extraction à fond pour aspirer la fumée", ok: 0, g: 18, fb: "Non : vous attisez le feu dans la gaine." }
+        ]},
+        sec: { q: "Un convive fait un malaise en sortant de la fumée. Que faites-vous ?", options: [
+          { t: "Je le fais mettre à l'air frais, je vérifie sa conscience et sa respiration et j'alerte les secours", ok: 1, g: -4, fb: "Exact." },
+          { t: "Je le laisse se reposer seul sur un banc", ok: 0, g: 8, fb: "Non : il doit être surveillé." }
+        ]},
         chef: { q: 'Le feu se propage par la gaine. Quelle décision prenez-vous ?', options: [
           O("Évacuation totale du bâtiment, étages compris, plus aucune tentative d'extinction, et je signale la gaine aux pompiers", 1, -6, "Exact : un feu de gaine dépasse la première intervention et menace tous les niveaux."),
           O('Je fais vider des extincteurs dans la gaine', 0, 18, 'Non : la gaine est inaccessible et le feu progresse à l\'intérieur.')
@@ -110,6 +132,10 @@ window.SLCI_SCENARIOS.push({
       scene: { evac: 'total', pompiers: true, victime: true, manquant: true, avatars: { chef: 'rassemblement', epi: 'rassemblement', sf: 'rassemblement', acc: 'pompiers', sec: 'victime' } },
       recit: "Près de 80 personnes sont dehors, dont des visiteurs venus déjeuner. Le comptage est difficile. Le commis brûlé souffre.",
       questions: {
+        tech: { q: "Que transmettez-vous aux pompiers ?", options: [
+          { t: "Le tracé de la gaine, les coupures réalisées, l'emplacement des vannes de gaz et du tableau de la cuisine", ok: 1, g: -3, fb: "Exact." },
+          { t: "Rien", ok: 0, g: 6, fb: "Vous êtes la référence pour les installations." }
+        ]},
         chef: { q: 'Comment savoir si tout le monde est sorti ?', options: [
           O("J'utilise les listes disponibles (pointage, badges, visiteurs), les comptes rendus des serre-files, et je signale aux pompiers toute incertitude", 1, -5, "Exact : en cas de doute, les pompiers doivent le savoir pour fouiller."),
           O('Je considère que tout le monde est sorti', 0, 15, 'Non : un doute non signalé peut coûter une vie.')
@@ -138,6 +164,10 @@ window.SLCI_SCENARIOS.push({
       scene: { feu: 'eteint', fumee: 'leger', alarme: null, manquant: false, comptage: true, avatars: { chef: 'pompiers', epi: 'rassemblement', sf: 'rassemblement', acc: 'rassemblement', sec: 'victime' } },
       recit: "Les pompiers ont sécurisé la cuisine et contrôlé la gaine. Tout le monde a été retrouvé. Le service de midi est interrompu.",
       questions: {
+        tech: { q: "Avant de rouvrir la cuisine ?", options: [
+          { t: "Je fais nettoyer et contrôler la hotte et la gaine, vérifier l'extinction automatique et les appareils avant de les remettre en service", ok: 1, g: -3, fb: "Exact." },
+          { t: "Je remets tout en route", ok: 0, g: 10, fb: "Non." }
+        ]},
         chef: { q: 'Quand rouvrir la cuisine ?', options: [
           O("Après le feu vert des pompiers, et seulement une fois la friteuse, la hotte et la gaine contrôlées et nettoyées", 1, -3, "Exact."),
           O('Tout de suite, il faut servir les convives', 0, 10, 'Non : les installations doivent d\'abord être contrôlées.')

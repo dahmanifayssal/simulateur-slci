@@ -41,7 +41,8 @@ window.SLCI_SCENARIOS = [
     { id: 'epi', nom: 'Équipier de 1re intervention', court: 'Équipier', couleur: '#EF4444', mission: "Vous faites la reconnaissance et, si c'est sans danger, vous attaquez le feu avec les moyens de première intervention." },
     { id: 'sf', nom: 'Serre-file', court: 'Serre-file', couleur: '#10B981', mission: "Vous évacuez votre zone, vérifiez que personne n'y reste, fermez les portes et rendez compte au point de rassemblement." },
     { id: 'acc', nom: 'Appel et accueil des secours', court: 'Accueil', couleur: '#3B82F6', mission: "Vous appelez le 112, accueillez les pompiers et leur transmettez les informations, les plans et les clés." },
-    { id: 'sec', nom: 'Secouriste', court: 'Secouriste', couleur: '#A855F7', mission: "Vous prenez en charge les personnes blessées ou incommodées jusqu'à l'arrivée des secours." }
+    { id: 'sec', nom: 'Secouriste', court: 'Secouriste', couleur: '#A855F7', mission: "Vous prenez en charge les personnes blessées ou incommodées jusqu'à l'arrivée des secours." },
+    { id: 'tech', nom: "Responsable technique", court: 'Technique', couleur: '#0EA5E9', mission: "Vous gérez les installations : coupure des énergies selon la procédure, ascenseurs, portes coupe-feu, désenfumage, accès des secours, et vous informez les pompiers sur les installations." },
   ],
   noeuds: {
     detection: {
@@ -50,6 +51,11 @@ window.SLCI_SCENARIOS = [
       sceneApres: { avatars: { chef: 'tableau', epi: 'archives-porte', sf: 'etage2', acc: 'accueil', sec: 'accueil' } },
       recit: "La centrale incendie affiche « Préalerte – Archives 1er étage ». Une odeur de brûlé est signalée dans le couloir. Personne ne sait encore s'il y a réellement un feu.",
       questions: {
+        tech: { q: "Préalerte au local d'archives. Que préparez-vous ?", options: [
+          { t: "Je vais à la centrale incendie, je localise le détecteur et je me tiens prêt à couper l'électricité de la zone et à vérifier le rappel des ascenseurs", ok: 1, g: -3, fb: "Exact : le responsable technique se met en position pour agir sur les installations dès que le feu est confirmé." },
+          { t: "Je réarme la centrale pour arrêter le signal", ok: 0, g: 15, fb: "Non : jamais de réarmement sans reconnaissance, le signal peut être un vrai feu." },
+          { t: "Je continue mon intervention en cours au 2e étage", ok: 0, g: 6, fb: "Non : la préalerte vous concerne directement." }
+        ]},
         chef: { q: 'La centrale passe en préalerte. Que faites-vous en premier ?', options: [
           { t: "J'envoie une reconnaissance sur place avec un moyen de communication et je mets l'équipe en alerte", ok: 1, g: -3, fb: "Oui : la préalerte sert à vérifier vite et à préparer l'équipe, sans perdre de temps." },
           { t: "Je déclenche tout de suite l'évacuation générale de tout le site", ok: 0.5, g: 3, fb: "Pas une faute si votre procédure le prévoit, mais sans reconnaissance vous ne savez pas quoi dire aux pompiers ni où envoyer l'équipe." },
@@ -86,6 +92,15 @@ window.SLCI_SCENARIOS = [
       sceneApres: { alarme: 'gen', evac: 'partiel', avatars: { chef: 'entree', epi: 'archives', sf: 'etage2', acc: 'entree', sec: 'rassemblement' } },
       recit: "La reconnaissance confirme : des cartons et des papiers brûlent dans un coin du local d'archives. Flammes d'environ un mètre, la fumée commence à s'accumuler sous le plafond.",
       questions: {
+        tech: { q: "Le feu est confirmé. Quelles installations gérez-vous ?", options: [
+          { t: "Je vérifie que les ascenseurs sont rappelés au rez et à l'arrêt, que les portes coupe-feu se sont fermées, et je coupe l'électricité de la zone sinistrée si la procédure le prévoit", ok: 1, g: -4, fb: "Exact : on sécurise les installations sans gêner l'évacuation." },
+          { t: "Je coupe l'électricité générale de tout le bâtiment", ok: 0, g: 8, fb: "Pas sans réfléchir : une coupure générale peut bloquer un ascenseur occupé ou des équipements de sécurité. On suit la procédure du site." },
+          { t: "Je n'interviens pas, c'est le travail des pompiers", ok: 0, g: 6, fb: "Non : bien gérer les installations facilite l'évacuation et l'intervention des secours." }
+        ]},
+        sec: { q: "Le feu est confirmé. Que faites-vous ?", options: [
+          { t: "Je rejoins le point de rassemblement avec la trousse et je m'installe à l'écart de la fumée et de l'arrivée des secours", ok: 1, g: -3, fb: "Exact : vous serez prêt quand les premières personnes arriveront." },
+          { t: "Je monte au 1er étage pour aider l'équipier", ok: 0, g: 8, fb: "Non : vous risquez de devenir une victime vous-même." }
+        ]},
         epi: { q: 'Feu de papier et de carton. Quel extincteur utilisez-vous ?', options: [
           { t: 'Extincteur à eau pulvérisée avec additif (ou à poudre ABC)', ok: 1, g: -15, fb: "Exact : un feu de classe A (solides) s'éteint efficacement à l'eau pulvérisée ; la poudre ABC fonctionne aussi." },
           { t: 'Extincteur CO2', ok: 0, g: 10, fb: "Le CO2 est peu efficace sur un feu de papier : il n'éteint pas les braises et le feu reprend." },
@@ -117,6 +132,14 @@ window.SLCI_SCENARIOS = [
       sceneApres: { porte: 'fermee', pmr: 'refuge', evac: 'total', pompiers: true, avatars: { chef: 'rassemblement', epi: 'rassemblement', sf: 'rassemblement', acc: 'pompiers', sec: 'rassemblement' } },
       recit: "L'équipier a éteint le feu. Il reste de la fumée dans le couloir du 1er étage. L'évacuation est en cours. Au 2e étage, une collègue en fauteuil roulant ne peut pas descendre l'escalier.",
       questions: {
+        tech: { q: "Il reste de la fumée au 1er. Que faites-vous du désenfumage ?", options: [
+          { t: "J'actionne le désenfumage de la cage d'escalier s'il existe et je garde les portes fermées ; le désenfumage des locaux se décide avec les pompiers", ok: 1, g: -4, fb: "Exact." },
+          { t: "J'ouvre toutes les fenêtres du 1er étage", ok: 0, g: 8, fb: "Non : l'apport d'air peut raviver les braises." }
+        ]},
+        sec: { q: "Une collègue panique dans l'escalier et refuse d'avancer. Que faites-vous ?", options: [
+          { t: "Je lui parle calmement, je l'accompagne pas à pas sans la brusquer", ok: 1, g: -3, fb: "Exact : une personne rassurée avance plus vite qu'une personne bousculée." },
+          { t: "Je la laisse, les autres doivent passer", ok: 0, g: 6, fb: "Non : elle risque de rester bloquée dans l'escalier." }
+        ]},
         sf: { q: 'Votre collègue en fauteuil roulant ne peut pas descendre. Que faites-vous ?', options: [
           { t: "Je l'amène à l'espace d'attente sécurisé prévu (cage d'escalier protégée), elle n'y reste pas seule, et je signale sa position au chef d'intervention", ok: 1, g: -5, fb: "Exact : on la met en sécurité, on ne la laisse pas seule et on transmet sa position pour que les pompiers aillent la chercher." },
           { t: "Je la descends par l'ascenseur", ok: 0, g: 15, fb: "Non : l'ascenseur est interdit en cas d'incendie, sauf ascenseur d'évacuation spécifique utilisé selon la procédure." },
@@ -146,6 +169,14 @@ window.SLCI_SCENARIOS = [
       sceneApres: { porte: 'fermee', pmr: 'refuge', evac: 'total', pompiers: true, avatars: { chef: 'rassemblement', epi: 'rassemblement', sf: 'rassemblement', acc: 'pompiers', sec: 'rassemblement' } },
       recit: "Le feu a gagné les étagères. Une fumée épaisse envahit le couloir du 1er étage : la porte coupe-feu du palier était calée ouverte. Des personnes du 2e étage n'ont pas encore évacué.",
       questions: {
+        tech: { q: "Le feu s'étend. Que préparez-vous pour les pompiers ?", options: [
+          { t: "Des accès dégagés (barrière, portail), l'emplacement de la colonne sèche et des bouches d'incendie, les clés, les plans et les coupures déjà faites", ok: 1, g: -4, fb: "Exact : les pompiers gagnent un temps précieux." },
+          { t: "Je remonte couper le courant au tableau du 1er", ok: 0, g: 15, fb: "Non : on ne remonte pas dans un étage en feu." }
+        ]},
+        sec: { q: "Des collègues sortent en toussant. Que faites-vous ?", options: [
+          { t: "Je les installe à l'air frais, assis, je surveille leur respiration et je signale les plus atteints aux secours", ok: 1, g: -4, fb: "Exact." },
+          { t: "Je leur donne de l'eau et ils rentrent chez eux", ok: 0, g: 8, fb: "Non : une intoxication aux fumées peut s'aggraver plus tard." }
+        ]},
         chef: { q: 'Le feu échappe au contrôle. Quelle décision prenez-vous ?', options: [
           { t: "Je retire l'équipe d'intervention, je fais fermer les portes, je confirme l'évacuation totale et j'attends les pompiers", ok: 1, g: -6, fb: "Exact : quand le feu dépasse la première intervention, la priorité est la sécurité des personnes." },
           { t: "J'envoie d'autres équipiers avec plus d'extincteurs", ok: 0, g: 20, fb: "Non : vous exposez votre équipe à un feu qui dépasse les moyens de première intervention." }
@@ -173,6 +204,10 @@ window.SLCI_SCENARIOS = [
       scene: { evac: 'total', pmr: 'refuge', pompiers: true, victime: true, manquant: true, avatars: { chef: 'rassemblement', epi: 'rassemblement', sf: 'rassemblement', acc: 'pompiers', sec: 'victime' } },
       recit: "Au point de rassemblement, le comptage commence. Il manque Marc, un visiteur venu pour un rendez-vous. Une collègue qui est passée dans le couloir enfumé tousse beaucoup.",
       questions: {
+        tech: { q: "L'officier des pompiers vous interroge sur les installations. Que lui dites-vous ?", options: [
+          { t: "Les coupures faites (électricité, gaz), l'état des ascenseurs et du désenfumage, et les risques particuliers (chaufferie, local électrique)", ok: 1, g: -3, fb: "Exact." },
+          { t: "Je ne sais pas, je suis sorti avec les autres", ok: 0, g: 6, fb: "Vous êtes la personne de référence pour les installations." }
+        ]},
         sec: { q: 'Votre collègue a respiré de la fumée et tousse beaucoup. Que faites-vous ?', options: [
           { t: "Je l'éloigne de la fumée, je l'installe assise ou demi-assise au calme, je la surveille et je le signale aux secours", ok: 1, g: -5, fb: "Exact : position qui facilite la respiration, surveillance continue et prise en charge par les secours." },
           { t: "Je l'allonge à plat sur le dos", ok: 0, g: 6, fb: "Non : à plat, la respiration est plus difficile pour une personne qui tousse et manque d'air." },
@@ -203,6 +238,10 @@ window.SLCI_SCENARIOS = [
       scene: { alarme: null, feu: 'eteint', fumee: 'leger', pmr: 'sortie', manquant: false, comptage: true, avatars: { chef: 'pompiers', epi: 'rassemblement', sf: 'rassemblement', acc: 'rassemblement', sec: 'victime' } },
       recit: "Les pompiers ont sécurisé le bâtiment. Marc était sorti par l'arrière et s'était rendu au mauvais point de rassemblement : il est retrouvé sain et sauf. Il faut maintenant organiser la reprise.",
       questions: {
+        tech: { q: "Avant la reprise, que faites-vous des installations ?", options: [
+          { t: "Après accord des pompiers, je fais réarmer la centrale et contrôler la détection, les portes coupe-feu et l'électricité de la zone par des techniciens compétents", ok: 1, g: -3, fb: "Exact." },
+          { t: "Je réarme tout de suite et je remets le courant partout", ok: 0, g: 10, fb: "Non : les installations doivent être contrôlées avant la remise en service." }
+        ]},
         chef: { q: 'Qui autorise le retour du personnel dans le bâtiment ?', options: [
           { t: "L'officier des pompiers : on attend son feu vert", ok: 1, g: -3, fb: "Exact." },
           { t: "Moi, dès que la fumée a disparu", ok: 0, g: 10, fb: "Non : des fumées toxiques ou un risque de reprise peuvent subsister. C'est l'officier des pompiers qui décide." }

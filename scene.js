@@ -60,6 +60,7 @@ function figure(o) {
   else if (o.role === 'sf') acc = '<path d="M12.5,-24 V-54" stroke="#334155" stroke-width="1.4"/><path d="M12.5,-54 L24,-50 L12.5,-46Z" fill="' + v + '" stroke="#0F172A" stroke-opacity=".3" stroke-width=".5"/>';
   else if (o.role === 'acc') acc = '<rect x="9.5" y="-30" width="7.5" height="10" rx="1" fill="#F1F5F9" stroke="#64748B" stroke-width=".6"/><path d="M11,-27.5h4.5M11,-25.5h4.5M11,-23.5h3" stroke="#64748B" stroke-width=".6"/>';
   else if (o.role === 'sec') acc = '<rect x="-4.8" y="-31" width="9.6" height="9.6" rx="1.6" fill="#fff"/><path d="M0,-29.4 v6.4 M-3.2,-26.2 h6.4" stroke="#16A34A" stroke-width="2.3"/>';
+  else if (o.role === 'tech') acc = helmet('#F97316', '#9A3412') + '<g transform="translate(14,-24) rotate(-35)"><rect x="-1.2" y="-9" width="2.4" height="12" rx="1" fill="#6B7280"/><path d="M-3.5,-9 a3.5,3.5 0 1 1 7,0 l-1.6,0 l0,-2 l-3.8,0 l0,2z" fill="#6B7280"/></g>';
   else if (o.role === 'pompier') acc = helmet('#FACC15', '#A16207') + '<rect x="-12.5" y="-33" width="5" height="15" rx="2" fill="#9CA3AF" stroke="#4B5563" stroke-width=".6"/>';
   var stripe = o.stripe ? '<rect x="-9.5" y="-22.5" width="19" height="2.6" fill="#F8FAFC" opacity=".9"/><rect x="-9.5" y="-19" width="19" height="1.3" fill="#FDE047" opacity=".75"/>' : '';
   var body;
@@ -607,7 +608,7 @@ function update(v) {
     [0, 1].forEach(function (i) { var p = ent('pomp' + i, figure({ seed: 'pomp' + i, vest: '#1E3A5F', role: 'pompier', stripe: true, scale: 1.1 }), 860 + i * 30, 496, 1.1); goTo(p, [700 - i * 24, 470], 1600 + i * 400, false); });
   }
   var byPos = {};
-  (v.players || []).forEach(function (p) { var pos = (st.avatars || {})[p.role] || 'accueil'; (byPos[pos] = byPos[pos] || []).push(p); });
+  (v.players || []).forEach(function (p) { var av = st.avatars || {}, pos = av[p.role] || (p.role === 'tech' ? av.chef : null) || 'accueil'; (byPos[pos] = byPos[pos] || []).push(p); });
   Object.keys(byPos).forEach(function (pos) {
     var list = byPos[pos], base = posFor(pos);
     list.forEach(function (p, i) {

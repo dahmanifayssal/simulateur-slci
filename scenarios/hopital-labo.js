@@ -14,7 +14,8 @@ window.SLCI_SCENARIOS.push({
     { id: 'epi', nom: 'Technologue, 1re intervention', court: 'Technologue', couleur: '#EF4444', mission: "Vous êtes à la sorbonne. Vous connaissez les produits et les moyens d'extinction du labo." },
     { id: 'sf', nom: 'Infirmier(ère), évacuation', court: 'Infirmier', couleur: '#10B981', mission: "Vous mettez les patients du 2e à l'abri." },
     { id: 'acc', nom: 'Accueil, appel des secours', court: 'Accueil', couleur: '#3B82F6', mission: "Vous appelez le 112 et guidez les pompiers." },
-    { id: 'sec', nom: 'Soignant(e), premiers soins', court: 'Soins', couleur: '#A855F7', mission: "Vous gérez les patients fragiles et les personnes incommodées." }
+    { id: 'sec', nom: 'Soignant(e), premiers soins', court: 'Soins', couleur: '#A855F7', mission: "Vous gérez les patients fragiles et les personnes incommodées." },
+    { id: 'tech', nom: "Service technique", court: 'Technique', couleur: '#0EA5E9', mission: "Vous gérez les installations : coupure des énergies selon la procédure, ascenseurs, portes coupe-feu, désenfumage, accès des secours, et vous informez les pompiers sur les installations." },
   ],
   noeuds: {
     solvant: {
@@ -23,6 +24,11 @@ window.SLCI_SCENARIOS.push({
       sceneApres: { alarme: 'gen', avatars: { chef: 'couloir', epi: 'labo', sf: 'hospitalisation', acc: 'entree', sec: 'hospitalisation' } },
       recit: "Un flacon de solvant brûle sous la sorbonne ; les flammes lèchent le haut de la hotte. À côté : l'armoire de sécurité des produits inflammables et trois bouteilles de gaz.",
       questions: {
+        tech: { q: "Feu sous la sorbonne. Que faites-vous ?", options: [
+          { t: "Je coupe l'arrivée de gaz du laboratoire à la vanne du couloir et je vérifie que la sorbonne reste en extraction", ok: 1, g: -5, fb: "Exact." },
+          { t: "Je coupe la ventilation de la sorbonne", ok: 0, g: 12, fb: "Non : les vapeurs et la fumée se répandraient dans le labo." },
+          { t: "Je coupe l'électricité générale de l'hôpital", ok: 0, g: 15, fb: "Non : des patients et des équipements vitaux en dépendent." }
+        ]},
         epi: { q: 'Le solvant brûle sous la sorbonne. Que faites-vous ?', options: [
           O("Je baisse la vitre de la sorbonne, je coupe le gaz du poste et, si le feu reste confiné, j'utilise l'extincteur CO2", 1, -12, "Exact : baisser la vitre confine le feu ; le CO2 convient aux liquides inflammables dans un laboratoire et ne laisse pas de résidus."),
           O("Je jette de l'eau sur le flacon", 0, 20, "Non : le solvant peut flotter sur l'eau et répandre le feu."),
@@ -55,6 +61,10 @@ window.SLCI_SCENARIOS.push({
       sceneApres: { evac: 'horizontale', pompiers: true, avatars: { chef: 'entree', epi: 'rassemblement', sf: 'compartiment', acc: 'pompiers', sec: 'compartiment' } },
       recit: "Le feu est éteint dans la sorbonne, mais une odeur de solvant persiste et des vapeurs irritantes flottent dans le labo. Le technologue a les yeux qui piquent.",
       questions: {
+        tech: { q: "Les vapeurs persistent. Que faites-vous ?", options: [
+          { t: "Je maintiens la sorbonne en extraction, je garde le gaz du labo coupé et je fais isoler la ventilation générale si les vapeurs se répandent, selon la procédure", ok: 1, g: -4, fb: "Exact." },
+          { t: "Je rouvre tout de suite le gaz du labo", ok: 0, g: 12, fb: "Non : pas de remise en service avant contrôle." }
+        ]},
         epi: { q: 'Le feu est éteint. Que faites-vous ?', options: [
           O("Je laisse la sorbonne fermée et en marche, je quitte le labo, je ferme la porte et j'interdis l'accès", 1, -5, "Exact : la sorbonne continue d'aspirer les vapeurs."),
           O('Je nettoie tout de suite le solvant renversé', 0, 10, 'Non : vous vous exposez aux vapeurs. Le nettoyage se fait après évaluation, avec les protections adaptées.')
@@ -84,6 +94,10 @@ window.SLCI_SCENARIOS.push({
       sceneApres: { porte: 'fermee', evac: 'horizontale', pompiers: true, avatars: { chef: 'entree', epi: 'rassemblement', sf: 'compartiment', acc: 'pompiers', sec: 'compartiment' } },
       recit: "Le feu gagne la paillasse. L'armoire des produits inflammables chauffe et les bouteilles de gaz sont exposées. Une fumée toxique envahit le couloir et la cage d'escalier.",
       questions: {
+        tech: { q: "Les produits sont menacés. Que faites-vous ?", options: [
+          { t: "Je confirme la coupure du gaz du labo, je vérifie le rappel des ascenseurs et la fermeture des portes coupe-feu, et je prépare plans et liste des bouteilles", ok: 1, g: -5, fb: "Exact." },
+          { t: "Je vais fermer les robinets des bouteilles dans le labo", ok: 0, g: 18, fb: "Non : le labo est en feu." }
+        ]},
         chef: { q: 'Quelle décision prenez-vous ?', options: [
           O("Évacuation de tout l'étage, plus aucune intervention, et je signale aux pompiers l'armoire et les bouteilles de gaz", 1, -6, "Exact : des bouteilles de gaz chauffées peuvent exploser."),
           O('Je fais sortir les bouteilles de gaz du labo', 0, 18, 'Non : vous exposez des personnes à un risque d\'explosion.')
@@ -112,6 +126,10 @@ window.SLCI_SCENARIOS.push({
       scene: { pompiers: true, manquant: true, evac: 'horizontale', avatars: { chef: 'rassemblement', epi: 'rassemblement', sf: 'compartiment', acc: 'pompiers', sec: 'compartiment' } },
       recit: "Les pompiers interviennent au laboratoire. Au comptage, un stagiaire du labo manque. Au 2e, un patient veut retourner dans sa chambre chercher son téléphone.",
       questions: {
+        tech: { q: "Que transmettez-vous aux pompiers ?", options: [
+          { t: "Les plans, l'emplacement des vannes de gaz, des gaz médicaux et des tableaux électriques", ok: 1, g: -3, fb: "Exact." },
+          { t: "Rien", ok: 0, g: 6, fb: "Vous êtes la référence pour les installations." }
+        ]},
         chef: { q: 'Le stagiaire manque. Que faites-vous ?', options: [
           O("Je vérifie la liste des présents et j'informe immédiatement les pompiers ; personne ne retourne au labo", 1, -5, "Exact."),
           O("J'envoie un technologue vérifier le labo", 0, 15, "Non : le labo est une zone dangereuse.")
@@ -140,6 +158,10 @@ window.SLCI_SCENARIOS.push({
       scene: { feu: 'eteint', fumee: 'leger', alarme: null, manquant: false, comptage: true, avatars: { chef: 'pompiers', epi: 'rassemblement', sf: 'compartiment', acc: 'rassemblement', sec: 'compartiment' } },
       recit: "Le stagiaire était à la cafétéria. Le laboratoire est fermé jusqu'à nouvel ordre.",
       questions: {
+        tech: { q: "Avant de rouvrir le laboratoire ?", options: [
+          { t: "Le gaz et la ventilation ne sont remis en service qu'après contrôle par les services techniques compétents", ok: 1, g: -3, fb: "Exact." },
+          { t: "Je rouvre le gaz du labo", ok: 0, g: 10, fb: "Non." }
+        ]},
         chef: { q: 'Avant de rouvrir le laboratoire ?', options: [
           O("Contrôle de la sorbonne et de l'armoire, ventilation, nettoyage par du personnel protégé, analyse de la cause", 1, -3, "Exact."),
           O('On rouvre dès que l\'odeur a disparu', 0, 10, 'Non : la cause et les dégâts doivent être évalués.')

@@ -14,7 +14,8 @@ window.SLCI_SCENARIOS.push({
     { id: 'epi', nom: 'Aide-soignant(e), 1re intervention', court: 'Soignant 1', couleur: '#EF4444', mission: "Vous êtes le plus proche de la chambre 101." },
     { id: 'sf', nom: 'Aide-soignant(e), évacuation', court: 'Soignant 2', couleur: '#10B981', mission: "Vous mettez les résidents à l'abri derrière les portes coupe-feu." },
     { id: 'acc', nom: 'Veilleur, appel et accueil des secours', court: 'Veilleur', couleur: '#3B82F6', mission: "Vous appelez le 112, ouvrez les accès et guidez les pompiers." },
-    { id: 'sec', nom: 'Soignant(e), soins aux résidents', court: 'Soins', couleur: '#A855F7', mission: "Vous rassurez et soignez les résidents mis à l'abri." }
+    { id: 'sec', nom: 'Soignant(e), soins aux résidents', court: 'Soins', couleur: '#A855F7', mission: "Vous rassurez et soignez les résidents mis à l'abri." },
+    { id: 'tech', nom: "Agent technique de garde", court: 'Technique', couleur: '#0EA5E9', mission: "Vous gérez les installations : coupure des énergies selon la procédure, ascenseurs, portes coupe-feu, désenfumage, accès des secours, et vous informez les pompiers sur les installations." },
   ],
   noeuds: {
     detection: {
@@ -23,6 +24,10 @@ window.SLCI_SCENARIOS.push({
       sceneApres: { alarme: 'gen', avatars: { chef: 'couloir', epi: 'feu-porte', sf: 'etage2', acc: 'entree', sec: 'compartiment' } },
       recit: "En arrivant devant la chambre 101, l'aide-soignant(e) voit de la fumée sous la porte : le fauteuil près de la fenêtre brûle. Madame R., 91 ans, est dans son lit, à deux mètres.",
       questions: {
+        tech: { q: "La centrale signale la chambre 101. Que vérifiez-vous ?", options: [
+          { t: "La localisation exacte, la fermeture des portes coupe-feu sur ventouses et le rappel des ascenseurs au rez", ok: 1, g: -4, fb: "Exact." },
+          { t: "J'arrête la sirène pour ne pas réveiller les résidents", ok: 0, g: 12, fb: "Non : l'alarme doit continuer à prévenir le personnel." }
+        ]},
         epi: { q: 'Le fauteuil brûle, Mme R. est dans son lit. Que faites-vous en premier ?', options: [
           O("Je sors d'abord Mme R. de la chambre, dans son lit si possible, et je referme la porte de la chambre derrière moi", 1, -10, "Exact : sauver la personne exposée, puis confiner le feu en fermant la porte."),
           O("J'attaque d'abord le fauteuil à l'extincteur, Mme R. reste dans son lit", 0, 12, "Non : si l'extinction échoue, Mme R. reste exposée à la fumée, qui est la première cause de décès."),
@@ -54,6 +59,10 @@ window.SLCI_SCENARIOS.push({
       sceneApres: { evac: 'horizontale', pompiers: true, avatars: { chef: 'compartiment', epi: 'couloir', sf: 'compartiment', acc: 'pompiers', sec: 'compartiment' } },
       recit: "Mme R. est sortie de la chambre, la porte est fermée : le feu reste confiné. Il faut maintenant mettre à l'abri les résidents du compartiment.",
       questions: {
+        tech: { q: "Le feu est confiné dans la chambre 101. Que faites-vous ?", options: [
+          { t: "Je vérifie que les portes coupe-feu du 1er sont fermées et je coupe l'électricité de la chambre depuis le tableau d'étage, hors de la zone enfumée", ok: 1, g: -4, fb: "Exact." },
+          { t: "J'ouvre les fenêtres du couloir", ok: 0, g: 10, fb: "Non : l'apport d'air favorise le feu et la circulation de la fumée." }
+        ]},
         sf: { q: 'Comment mettez-vous les résidents à l\'abri ?', options: [
           O("Je les transfère au-delà de la porte coupe-feu, dans leur lit ou en fauteuil, en commençant par les plus proches du feu", 1, -8, "Exact : c'est l'évacuation horizontale. Elle est rapide et ne nécessite pas d'escaliers."),
           O("Je les descends par l'ascenseur", 0, 15, "Non : l'ascenseur ne doit pas être utilisé en cas d'incendie."),
@@ -84,6 +93,10 @@ window.SLCI_SCENARIOS.push({
       sceneApres: { porte: 'fermee', evac: 'horizontale', pompiers: true, avatars: { chef: 'compartiment', epi: 'compartiment', sf: 'compartiment', acc: 'pompiers', sec: 'compartiment' } },
       recit: "La porte de la chambre est restée ouverte : la fumée envahit le couloir du 1er. La porte coupe-feu du couloir est bloquée ouverte par un chariot de soins.",
       questions: {
+        tech: { q: "Le couloir s'enfume. Que faites-vous ?", options: [
+          { t: "J'actionne le désenfumage de l'escalier s'il existe et je vérifie que les autres portes coupe-feu se ferment", ok: 1, g: -5, fb: "Exact." },
+          { t: "Je bloque la porte de l'escalier ouverte pour faciliter le passage", ok: 0, g: 12, fb: "Non : la fumée envahirait l'escalier." }
+        ]},
         sf: { q: 'La porte coupe-feu est bloquée par un chariot. Que faites-vous ?', options: [
           O("Je retire le chariot, je transfère les résidents de l'autre côté et je referme la porte coupe-feu", 1, -10, "Exact : sans porte fermée, il n'y a plus de compartiment sûr."),
           O('Je laisse la porte ouverte pour passer plus facilement', 0, 15, 'Non : la fumée envahira aussi le compartiment voisin.')
@@ -112,6 +125,10 @@ window.SLCI_SCENARIOS.push({
       scene: { pompiers: true, manquant: true, evac: 'horizontale', avatars: { chef: 'compartiment', epi: 'compartiment', sf: 'etage2', acc: 'pompiers', sec: 'compartiment' } },
       recit: "Les pompiers attaquent le feu. Le comptage montre qu'il manque M. D., chambre 202, un résident qui déambule souvent la nuit.",
       questions: {
+        tech: { q: "Que remettez-vous aux pompiers ?", options: [
+          { t: "Les plans, les clés passe-partout, les coupures faites et l'état du désenfumage", ok: 1, g: -3, fb: "Exact." },
+          { t: "Rien", ok: 0, g: 6, fb: "Vous êtes la référence pour les installations." }
+        ]},
         chef: { q: 'M. D. est introuvable. Que faites-vous ?', options: [
           O("Je le signale immédiatement aux pompiers et je fais chercher dans les zones non menacées, jamais dans la fumée", 1, -5, "Exact."),
           O("J'envoie un collègue le chercher dans le compartiment enfumé", 0, 15, "Non : seuls les pompiers équipés entrent dans la fumée.")
@@ -140,6 +157,10 @@ window.SLCI_SCENARIOS.push({
       scene: { feu: 'eteint', fumee: 'leger', alarme: null, manquant: false, comptage: true, avatars: { chef: 'compartiment', epi: 'compartiment', sf: 'compartiment', acc: 'pompiers', sec: 'compartiment' } },
       recit: "M. D. était assis dans le salon du 2e. Le feu est éteint. La chambre 101 est inutilisable.",
       questions: {
+        tech: { q: "Après l'incendie, que faites-vous des portes coupe-feu ?", options: [
+          { t: "Je les fais contrôler, en particulier celle qui était bloquée, et je retire tout ce qui empêche leur fermeture", ok: 1, g: -3, fb: "Exact." },
+          { t: "Je remets une cale, c'est plus pratique la nuit", ok: 0, g: 10, fb: "Non : une porte coupe-feu calée ne protège plus rien." }
+        ]},
         chef: { q: 'Que faut-il organiser maintenant ?', options: [
           O("Reloger les résidents concernés, prévenir la direction, le médecin coordinateur et les familles, et consigner l'événement", 1, -3, "Exact."),
           O('Tout le monde retourne dans sa chambre', 0, 10, 'Non : les chambres touchées ne sont pas utilisables.')

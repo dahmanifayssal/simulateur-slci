@@ -115,16 +115,33 @@ function startHost(scen, saved) {
 function save() { lsSet('slci-host-' + H.code, H); }
 function roleById(id) { return H.scen.roles.filter(function (r) { return r.id === id; })[0]; }
 function node() { return H.scen.noeuds[H.nodeId]; }
-function playersOf(roleId) { return H.order.filter(function (pid) { return H.players[pid] && H.players[pid].role === roleId; }); }
+// titulaires (actifs) : leurs réponses font évoluer la situation ; observateurs : score seulement
+function playersOf(roleId) { return H.order.filter(function (pid) { var p = H.players[pid]; return p && p.role === roleId && !p.obs; }); }
+function obsOf(roleId) { return H.order.filter(function (pid) { var p = H.players[pid]; return p && p.role === roleId && p.obs; }); }
+function allOf(roleId) { return H.order.filter(function (pid) { var p = H.players[pid]; return p && p.role === roleId; }); }
+function maxPerRole() { return H.maxPerRole || 2; }
+function emptyRoles() { return H.scen.roles.filter(function (r) { return !playersOf(r.id).length; }); }
+
+var ROLE_FICHES = {
+  chef: ["Décide de l'alarme générale et de l'évacuation", "Fait appeler les secours et coordonne l'équipe", "Centralise le comptage et les informations", "Est l'interlocuteur unique de l'officier des pompiers"],
+  epi: ["Fait la reconnaissance, jamais seul", "Attaque un feu naissant avec le bon moyen, sans prendre de risque", "Se retire et ferme les portes si le feu dépasse ses moyens", "Rend compte au chef d'intervention"],
+  sf: ["Fait évacuer sa zone par les chemins sûrs", "Vérifie chaque local et ferme les portes", "Prend en charge les personnes à mobilité réduite", "Rend compte au point de rassemblement"],
+  acc: ["Appelle le 112 avec un message complet", "Ouvre les accès et accueille les pompiers", "Remet plans, clés et informations", "Tient la chronologie de l'événement"],
+  tech: ["Coupe les énergies selon la procédure (gaz, électricité)", "Vérifie ascenseurs, portes coupe-feu et désenfumage", "Ne crée aucun danger supplémentaire", "Informe les pompiers sur les installations"],
+  sec: ["Prend en charge les blessés et les personnes incommodées", "Reste au point de rassemblement, hors de danger", "Surveille et transmet aux secours", "Consigne les soins"]
+};
+function ficheOf(r) { return r.fiche || ROLE_FICHES[r.id] || []; }
 
 function autoRole() {
-  var counts = {}; H.scen.roles.forEach(function (r) { counts[r.id] = playersOf(r.id).length; });
-  var best = H.scen.roles[0].id;
-  H.scen.roles.forEach(function (r) { if (counts[r.id] < counts[best]) best = r.id; });
-  return best;
+  var roles = H.scen.roles, best = null;
+  roles.forEach(function (r) { var n = playersOf(r.id).length; if (n < maxPerRole() && (best === null || n < playersOf(best).length)) best = r.id; });
+  if (best) return { role: best, obs: false };
+  var o = roles[0].id;
+  roles.forEach(function (r) { if (obsOf(r.id).length < obsOf(o).length) o = r.id; });
+  return { role: o, obs: true };
 }
 function addPlayer(pid, name, bot) {
-  if (!H.players[pid]) { H.players[pid] = { name: name, role: autoRole(), score: 0, bot: !!bot }; H.order.push(pid); }
+  if (!H.players[pid]) { var a = autoRole(); H.players[pid] = { name: name, role: a.role, obs: a.obs, score: 0, bot: !!bot }; H.order.push(pid); }
   else H.players[pid].name = name;
 }
 
@@ -138,6 +155,9 @@ function onHostMsg(m) {
     broadcast();
   } else if (m.t === 'answer') {
     recordAnswer(m.pid, m.node, m.opt);
+  } else if (m.t === 'ready' && H.players[m.pid]) {
+    H.ready = H.ready || {};
+    if (!H.ready[m.pid]) { H.ready[m.pid] = true; save(); if (H.phase === 'intro' || H.phase === 'lobby') renderHost(); broadcast(); }
   } else if (m.t === 'hello') broadcast();
 }
 
@@ -167,13 +187,23 @@ function hostLoop() {
 }
 
 /* diffuse l'état public (sans les bonnes réponses tant qu'elles ne sont pas révélées) */
+var bcTimer = null, lastBc = 0;
 function broadcast() {
+  // envois groupés : au plus un envoi toutes les 700 ms, pour ménager le serveur temps réel avec beaucoup de joueurs
   if (!H || !hostNet) return;
+  var wait = 700 - (Date.now() - lastBc);
+  if (wait <= 0 && !bcTimer) return doBroadcast();
+  if (!bcTimer) bcTimer = setTimeout(function () { bcTimer = null; doBroadcast(); }, Math.max(0, wait));
+}
+function doBroadcast() {
+  if (!H || !hostNet) return;
+  lastBc = Date.now();
   var n = H.nodeId ? node() : null;
   var pub = {
     t: 'state', code: H.code, phase: H.phase, titre: H.scen.titre, gravite: H.gravite, style: H.style || 'retro', round: H.round || 0, finKind: H.fin || null,
-    roles: H.scen.roles.map(function (r) { return { id: r.id, nom: r.nom, couleur: r.couleur, mission: r.mission }; }),
-    players: H.order.map(function (pid) { var p = H.players[pid]; return { pid: pid, name: p.name, role: p.role, score: p.score }; }),
+    roles: H.scen.roles.map(function (r) { return { id: r.id, nom: r.nom, court: r.court, couleur: r.couleur, mission: r.mission, fiche: ficheOf(r) }; }),
+    players: H.order.map(function (pid) { var p = H.players[pid]; return { pid: pid, name: p.name, role: p.role, obs: !!p.obs, score: p.score }; }),
+    ready: Object.keys(H.ready || {}),
     node: null, answered: Object.keys(H.answers), remaining: H.phase === 'question' ? Math.max(0, H.endsAt - Date.now()) : 0,
     duree: n ? n.duree : 0, reveal: null, fin: H.fin ? H.scen.fins[H.fin] : null
   };
@@ -203,7 +233,8 @@ function mergeScene(base, add) {
 function startGame() {
   H.sceneState = mergeScene(H.scen.sceneDepart, null);
   if (window.SLCI_SCENE) SLCI_SCENE.reset();
-  H.phase = 'intro'; H.startedAt = Date.now(); H.gravite = H.scen.graviteInitiale; H.history = []; H.fin = null;
+  H.phase = 'intro'; H.startedAt = Date.now(); H.gravite = H.scen.graviteInitiale; H.history = []; H.fin = null; H.ready = {};
+  H.order.forEach(function (pid) { if (H.players[pid].bot) H.ready[pid] = true; });
   H.order.forEach(function (pid) { H.players[pid].score = 0; });
   save(); renderHost(); broadcast();
 }
@@ -248,19 +279,20 @@ function reveal() {
   botTimers.forEach(clearTimeout); botTimers = [];
   var n = node(), avant = H.gravite, results = [], delta = n.evolution || 0;
   Object.keys(n.questions).forEach(function (rid) {
-    var pids = playersOf(rid); if (!pids.length) return;
+    var pids = allOf(rid), act = playersOf(rid); if (!pids.length) return;
     var q = n.questions[rid], goodOpt = q.options.filter(function (o) { return o.ok === 1; })[0], sum = 0;
     pids.forEach(function (pid) {
+      var isObs = !!H.players[pid].obs;
       var a = H.answers[pid], o = a ? q.options[a.opt] : null, pts = 0;
       if (o) {
         if (o.ok === 1) pts = 100 + Math.round(50 * Math.max(0, 1 - a.ms / (n.duree * 1000)));
         else if (o.ok === 0.5) pts = 40;
-        sum += o.g;
-      } else sum += H.scen.sansReponse;
+        if (!isObs) sum += o.g;
+      } else if (!isObs) sum += H.scen.sansReponse;
       H.players[pid].score += pts;
-      results.push({ pid: pid, name: H.players[pid].name, role: rid, opt: a ? a.opt : null, shown: a ? a.shown : null, text: o ? o.t : null, ok: o ? o.ok : null, fb: o ? o.fb : "Pas de réponse dans le temps imparti : l'hésitation a un coût en situation réelle.", ms: a ? a.ms : null, points: pts, q: q.q, goodText: goodOpt ? goodOpt.t : '', goodFb: goodOpt ? goodOpt.fb : '' });
+      results.push({ pid: pid, obs: isObs, name: H.players[pid].name, role: rid, opt: a ? a.opt : null, shown: a ? a.shown : null, text: o ? o.t : null, ok: o ? o.ok : null, fb: o ? o.fb : "Pas de réponse dans le temps imparti : l'hésitation a un coût en situation réelle.", ms: a ? a.ms : null, points: pts, q: q.q, goodText: goodOpt ? goodOpt.t : '', goodFb: goodOpt ? goodOpt.fb : '' });
     });
-    delta += sum / pids.length;
+    if (act.length) delta += sum / act.length;
   });
   H.gravite = clamp(Math.round(H.gravite + delta));
   H.lastDelta = H.gravite - avant;
@@ -319,7 +351,7 @@ function sceneView() {
   var fin = H.phase === 'finale', lose = fin && H.fin === 'echec';
   return {
     decor: H.scen.decor || 'bureaux', scene: H.sceneState || mergeScene(H.scen.sceneDepart, null), gravite: H.gravite,
-    players: H.order.map(function (pid) {
+    players: H.order.filter(function (pid) { return !H.players[pid].obs; }).map(function (pid) {
       var p = H.players[pid], mood = null;
       if (last) { var rs = last.results.filter(function (x) { return x.pid === pid; })[0]; if (rs) mood = rs.ok === 1 ? 'ok' : rs.ok === 0.5 ? 'mid' : 'ko'; }
       var pts = 0; if (last) { var rr = last.results.filter(function (x) { return x.pid === pid; })[0]; if (rr) pts = rr.points; }
@@ -338,8 +370,9 @@ function playerChips() {
   if (!H.order.length) return '<p class="mut">En attente des participants…</p>';
   return '<div class="players">' + H.order.map(function (pid) {
     var p = H.players[pid], r = roleById(p.role);
-    return '<div class="pchip" style="border-color:' + r.couleur + '">' + (window.SLCI_SCENE ? SLCI_SCENE.avatar({ seed: p.name, vest: r.couleur, role: p.role, size: 26 }) : '<span class="dot" style="background:' + r.couleur + '"></span>') + esc(p.name) + (p.bot ? ' 🤖' : '')
-      + '<select data-role="' + pid + '">' + H.scen.roles.map(function (x) { return '<option value="' + x.id + '"' + (x.id === p.role ? ' selected' : '') + '>' + esc(x.court) + '</option>'; }).join('') + '</select>'
+    return '<div class="pchip' + (p.obs ? ' obs' : '') + '" style="border-color:' + r.couleur + '">' + (window.SLCI_SCENE ? SLCI_SCENE.avatar({ seed: p.name, vest: r.couleur, role: p.role, size: 26 }) : '<span class="dot" style="background:' + r.couleur + '"></span>') + esc(p.name) + (p.bot ? ' 🤖' : '') + (p.obs ? ' 👁' : '')
+      + '<select data-role="' + pid + '">' + H.scen.roles.map(function (x) { return '<option value="' + x.id + '"' + (x.id === p.role && !p.obs ? ' selected' : '') + '>' + esc(x.court) + '</option>'; }).join('')
+      + '<option value="obs:' + p.role + '"' + (p.obs ? ' selected' : '') + '>Observateur</option></select>'
       + '<button class="x" title="Retirer" data-kick="' + pid + '">×</button></div>';
   }).join('') + '</div>';
 }
@@ -351,11 +384,13 @@ function lobbyHtml() {
     + '<div><h2 style="margin:0 0 6px;font-size:30px">Scannez le QR code pour rejoindre</h2>'
     + '<p class="mut" style="margin:0 0 18px;font-size:17px">' + esc(H.scen.lieu) + '</p>'
     + '<h3 style="margin:0 0 10px">Participants (' + H.order.length + ')</h3>' + playerChips()
-    + '<h3 style="margin:24px 0 10px">Rôles du scénario</h3><div class="role-grid">' + H.scen.roles.map(function (r) {
-        var n = playersOf(r.id).map(function (pid) { return esc(H.players[pid].name); }).join(', ');
-        return '<div class="role' + (n ? '' : ' empty') + '" style="--rc:' + r.couleur + '"><div class="rn">' + esc(r.nom) + '</div><div class="rp">' + (n || 'Personne') + '</div></div>';
+    + '<h3 style="margin:24px 0 10px">Composition de l\'équipe SLCI</h3><div class="role-grid">' + H.scen.roles.map(function (r) {
+        var n = playersOf(r.id).map(function (pid) { return esc(H.players[pid].name); }).join(', '), o = obsOf(r.id).length;
+        return '<div class="role' + (n ? '' : ' vacant') + '" style="--rc:' + r.couleur + '"><div class="rn">' + esc(r.nom) + '</div><div class="rp">' + (n || '<b class="vac">À POURVOIR</b>') + (o ? ' <span class="mut">+ ' + o + ' obs.</span>' : '') + '</div></div>';
       }).join('') + '</div>'
-    + '<p class="mut" style="font-size:14px">Un rôle sans participant est ignoré. Plusieurs participants peuvent partager un rôle.</p>'
+    + '<p class="mut" style="font-size:14px">Chaque rôle doit avoir au moins un titulaire. Titulaires par rôle : '
+    + '<select id="selMax">' + [1, 2, 3].map(function (k) { return '<option value="' + k + '"' + (maxPerRole() === k ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select>'
+    + ' — au-delà, les participants deviennent observateurs : ils répondent pour le score, sans modifier la situation.</p>'
     + '<div class="controls" style="justify-content:flex-start;margin-top:18px">'
     + '<button class="btn big" id="bStart"' + (H.order.length ? '' : ' disabled') + '>Démarrer l\'exercice ▶</button>'
     + '<button class="btn ghost" id="bBot">+ Joueur virtuel</button>'
@@ -370,10 +405,12 @@ function introHtml() {
     + '<div class="hud hud-r"><div class="cd"><div class="n">' + esc((H.scen.noeuds[H.scen.debut] || {}).heure || '') + '</div><div class="l">Heure de départ</div></div></div></div>'
     + '<div class="caption"><div class="ic">🏢</div><div><div class="h">Situation de départ</div><p>' + esc(H.scen.intro) + '</p></div></div>'
     + '<div class="role-grid">' + H.scen.roles.map(function (r) {
-        var n = playersOf(r.id).map(function (pid) { return esc(H.players[pid].name); }).join(', ');
-        return '<div class="role' + (n ? '' : ' empty') + '" style="--rc:' + r.couleur + '"><div class="rn">' + esc(r.nom) + '</div><div class="rp">' + (n || 'Rôle non tenu') + '</div><div class="fb">' + esc(r.mission) + '</div></div>';
+        var t = playersOf(r.id), o = obsOf(r.id).length;
+        var n = t.map(function (pid) { return ((H.ready || {})[pid] ? '✅ ' : '⏳ ') + esc(H.players[pid].name); }).join('<br>');
+        return '<div class="role' + (t.length ? '' : ' vacant') + '" style="--rc:' + r.couleur + '"><div class="rn">' + esc(r.nom) + '</div><div class="rp">' + (n || '<b class="vac">RÔLE NON TENU</b>') + (o ? '<br><span class="mut">+ ' + o + ' obs.</span>' : '') + '</div>'
+          + '<ul class="fiche">' + ficheOf(r).map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></div>';
       }).join('') + '</div>'
-    + '<div class="controls"><button class="btn big" id="bFirst">Lancer la première étape ▶</button></div>';
+    + '<div class="controls"><span class="mut">Briefing : chacun lit sa fiche de rôle sur son téléphone et confirme. ' + H.order.filter(function (p) { return (H.ready || {})[p]; }).length + ' / ' + H.order.length + ' prêts</span><span style="flex:1"></span><button class="btn big" id="bFirst">Lancer la première étape ▶</button></div>';
 }
 function progressHtml() {
   var cur = H.phase === 'question' || H.phase === 'video', done = H.history.length + (cur ? 1 : 0);
@@ -421,7 +458,7 @@ function rolesHtml() {
       st = nb === pids.length ? '✓ Répondu' : '… ' + nb + '/' + pids.length + ' réponse(s)';
       if (nb === pids.length) cls += ' answered';
     } else {
-      var rs = last.results.filter(function (x) { return x.role === r.id; });
+      var rs = last.results.filter(function (x) { return x.role === r.id && !x.obs; });
       var best = rs.reduce(function (m, x) { return Math.max(m, x.ok == null ? -1 : x.ok); }, -1);
       var worst = rs.reduce(function (m, x) { return Math.min(m, x.ok == null ? 0 : x.ok); }, 1);
       cls += ' r-' + okClass(worst === 1 ? 1 : best <= 0 ? 0 : 0.5);
@@ -433,7 +470,8 @@ function rolesHtml() {
           }).join('')
         + (worst < 1 && first.goodText ? '<div class="fb" style="color:#86EFAC">Bonne réponse : ' + esc(first.goodText) + '</div>' : '');
     }
-    return '<div class="' + cls + '" style="--rc:' + r.couleur + '"><div class="rn">' + esc(r.nom) + '</div><div class="rp">' + pids.map(function (p) { return esc(H.players[p].name); }).join(', ') + '</div><div class="st">' + st + '</div>' + extra + '</div>';
+    var oc = obsOf(r.id).length;
+    return '<div class="' + cls + '" style="--rc:' + r.couleur + '"><div class="rn">' + esc(r.nom) + '</div><div class="rp">' + pids.map(function (p) { return esc(H.players[p].name); }).join(', ') + (oc ? ' <span class="mut">+ ' + oc + ' obs.</span>' : '') + '</div><div class="st">' + st + '</div>' + extra + '</div>';
   }).join('');
 }
 function renderRoles() { var el = document.getElementById('roles'); if (el && H.phase === 'question') el.innerHTML = rolesHtml(); }
@@ -467,8 +505,19 @@ function debriefHtml() {
     + '<div><div class="mut" style="font-size:12px;text-transform:uppercase">Situation finale</div><div style="font-size:28px;font-weight:900;color:' + g.col + '">' + g.lab + '</div><div class="mut">Durée de l\'exercice : ' + mmss(total) + '</div></div></div></div>'
     + '<div class="card"><h3>Évolution de la situation</h3>' + svg + '</div>'
     + '<div class="card"><h3>' + (isRetro() ? '★ HIGH SCORES ★' : 'Classement') + '</h3><table class="t"><tr><th>#</th><th>Participant</th><th>Rôle</th><th>Points</th><th>Bonnes</th><th>Temps moyen</th></tr>'
-    + stats.map(function (s, i) { var r = roleById(s.p.role); return '<tr><td>' + (i + 1) + '</td><td>' + esc(s.p.name) + '</td><td><span style="color:' + r.couleur + '">' + esc(r.court) + '</span></td><td><b>' + s.p.score + '</b></td><td>' + s.good + '/' + s.n + '</td><td>' + (s.avg != null ? sec1(s.avg) : '—') + '</td></tr>'; }).join('')
+    + stats.map(function (s, i) { var r = roleById(s.p.role); return '<tr><td>' + (i + 1) + '</td><td>' + esc(s.p.name) + '</td><td><span style="color:' + r.couleur + '">' + esc(r.court) + (s.p.obs ? ' (obs.)' : '') + '</span></td><td><b>' + s.p.score + '</b></td><td>' + s.good + '/' + s.n + '</td><td>' + (s.avg != null ? sec1(s.avg) : '—') + '</td></tr>'; }).join('')
     + '</table></div>'
+    + '<div class="card full"><h3>Bilan par rôle</h3><table class="t"><tr><th>Rôle</th><th>Titulaire(s)</th><th>Bonnes réponses</th><th>Temps moyen</th><th>Sans réponse</th><th>Appréciation</th></tr>'
+    + H.scen.roles.map(function (r) {
+        var rs = []; H.history.forEach(function (st) { st.results.forEach(function (x) { if (x.role === r.id && !x.obs) rs.push(x); }); });
+        var names = playersOf(r.id).map(function (pid) { return esc(H.players[pid].name); }).join(', ');
+        if (!names) return '<tr><td><span style="color:' + r.couleur + '">' + esc(r.nom) + '</span></td><td colspan="5"><span class="tag ko">Rôle non tenu</span> — ses missions n\'ont été assurées par personne.</td></tr>';
+        var good = rs.filter(function (x) { return x.ok === 1; }).length, none = rs.filter(function (x) { return x.ok == null; }).length;
+        var ans = rs.filter(function (x) { return x.ms != null; }), avg = ans.length ? ans.reduce(function (a, x) { return a + x.ms; }, 0) / ans.length : null;
+        var pct = rs.length ? good / rs.length : 0;
+        var tag = pct >= 0.8 ? '<span class="tag ok">Rôle maîtrisé</span>' : pct >= 0.5 ? '<span class="tag mid">À consolider</span>' : '<span class="tag ko">À retravailler</span>';
+        return '<tr><td><span style="color:' + r.couleur + ';font-weight:700">' + esc(r.nom) + '</span></td><td>' + names + '</td><td>' + good + ' / ' + rs.length + '</td><td>' + (avg != null ? sec1(avg) : '—') + '</td><td>' + none + '</td><td>' + tag + '</td></tr>';
+      }).join('') + '</table></div>'
     + '<div class="card full"><h3>Déroulé et temps de réaction</h3><table class="t"><tr><th>Heure</th><th>Étape</th><th>Durée</th><th>Réponses</th><th>Situation</th></tr>'
     + H.history.map(function (st) {
         var ok = st.results.filter(function (r) { return r.ok === 1; }).length;
@@ -487,7 +536,13 @@ function debriefHtml() {
 
 function bindHost() {
   var on = function (id, fn) { var el = document.getElementById(id); if (el) el.onclick = fn; };
-  on('bStart', startGame);
+  on('bStart', function () {
+    var vac = emptyRoles();
+    if (vac.length && !window.confirm('Rôles non pourvus : ' + vac.map(function (r) { return r.nom; }).join(', ') + '.\n\nCes rôles ne seront pas joués. Démarrer quand même ?')) return;
+    startGame();
+  });
+  var sm = document.getElementById('selMax');
+  if (sm) sm.onchange = function () { H.maxPerRole = +sm.value; rebalance(); save(); renderHost(); broadcast(); };
   on('bFirst', function () { startNode(H.scen.debut); });
   on('bClose', reveal);
   on('bFs', toggleFs);
@@ -521,7 +576,10 @@ function bindHost() {
       save(); renderHost(); broadcast();
     }).catch(function () { alertBox('Fichier JSON illisible.'); });
   };
-  app.querySelectorAll('[data-role]').forEach(function (sel) { sel.onchange = function () { H.players[sel.dataset.role].role = sel.value; save(); renderHost(); broadcast(); }; });
+  app.querySelectorAll('[data-role]').forEach(function (sel) { sel.onchange = function () {
+    var p = H.players[sel.dataset.role];
+    if (sel.value.indexOf('obs:') === 0) p.obs = true; else { p.role = sel.value; p.obs = false; }
+    save(); renderHost(); broadcast(); }; });
   app.querySelectorAll('[data-kick]').forEach(function (b) { b.onclick = function () { var pid = b.dataset.kick; delete H.players[pid]; H.order = H.order.filter(function (p) { return p !== pid; }); save(); renderHost(); broadcast(); }; });
 }
 function resetGame() {
@@ -533,6 +591,11 @@ function resetGame() {
   H.round = (H.round || 0) + 1;
   if (window.SLCI_SCENE) SLCI_SCENE.reset();
   save(); renderHost(); broadcast();
+}
+function rebalance() {
+  // applique le plafond de titulaires : les titulaires en trop deviennent observateurs, les observateurs comblent les places libres
+  H.scen.roles.forEach(function (r) { var a = playersOf(r.id); a.slice(maxPerRole()).forEach(function (pid) { H.players[pid].obs = true; }); });
+  H.order.forEach(function (pid) { var p = H.players[pid]; if (!p.obs) return; var a = autoRole(); if (!a.obs) { p.role = a.role; p.obs = false; } });
 }
 function toggleFs() {
   try {
@@ -584,7 +647,7 @@ function onPlayerMsg(m) {
   P.joined = !!me;
   if (m.phase === 'question') P.localEnds = Date.now() + m.remaining;
   // re-rendre seulement si la vue change (évite de perdre le geste en cours)
-  var key = function (s) { if (!s) return ''; var mm = s.players.filter(function (p) { return p.pid === P.pid; })[0]; return [s.phase, s.node && s.node.id, mm && mm.role, mm && mm.score, s.answered.indexOf(P.pid) >= 0, !!mm].join('|'); };
+  var key = function (s) { if (!s) return ''; var mm = s.players.filter(function (p) { return p.pid === P.pid; })[0]; return [s.phase, s.node && s.node.id, mm && mm.role, mm && mm.obs, mm && mm.score, s.answered.indexOf(P.pid) >= 0, !!mm, (s.ready || []).indexOf(P.pid) >= 0].join('|'); };
   if (key(prev) !== key(m)) renderPlayer();
   // renvoyer la réponse si l'écran de salle ne l'a pas reçue
   if (m.phase === 'question' && P.picked[m.node.id] != null && m.answered.indexOf(P.pid) < 0) P.net.send({ t: 'answer', pid: P.pid, node: m.node.id, opt: P.picked[m.node.id] });
@@ -607,15 +670,21 @@ function renderPlayer() {
   var mood = null;
   if (s && s.phase === 'reveal' && s.reveal && s.reveal[P.pid]) { var rr = s.reveal[P.pid]; mood = rr.opt == null ? 'ko' : rr.ok === 1 ? 'ok' : rr.ok === 0.5 ? 'mid' : 'ko'; }
   var av = role && window.SLCI_SCENE ? SLCI_SCENE.avatar({ seed: P.name, vest: role.couleur, role: role.id, mood: mood, size: 30 }) : '';
-  var top = '<div class="ph-top" style="--rc:' + (role ? role.couleur : '#14B8A6') + '">' + av + '<span class="nm">' + esc(P.name) + '</span>' + (role ? '<span class="rl">' + esc(role.nom) + '</span>' : '') + '<span class="sc">' + (me ? me.score : 0) + ' pts</span></div>';
+  var top = '<div class="ph-top" style="--rc:' + (role ? role.couleur : '#14B8A6') + '">' + av + '<span class="nm">' + esc(P.name) + '</span>' + (role ? '<span class="rl">' + (me.obs ? '👁 Obs. · ' + esc(role.court || role.nom) : esc(role.nom)) + '</span>' : '') + '<span class="sc">' + (me ? me.score : 0) + ' pts</span></div>';
   var b = '';
   if (!s || !me) {
     b = '<div class="big-ic">📡</div><h2 class="center">Connexion à la partie ' + esc(P.code) + '…</h2><p class="center mut">Vérifiez que le code correspond à celui de l\'écran de salle.</p>'
       + (s && s.phase === 'end' ? '<p class="center">Cette partie est terminée.</p>' : '')
       + '<button class="btn ghost" id="pBack">Changer de code</button>';
   } else if (s.phase === 'lobby' || s.phase === 'intro') {
-    b = '<h2>Vous êtes connecté·e ✔</h2><div class="center">' + (window.SLCI_SCENE ? SLCI_SCENE.avatar({ seed: P.name, vest: role.couleur, role: role.id, size: 110 }) : '') + '</div><div class="rolecard" style="--rc:' + role.couleur + '"><div class="n">' + esc(role.nom) + '</div><p>' + esc(role.mission) + '</p></div>'
-      + '<p class="center mut">' + (s.phase === 'lobby' ? 'L\'animateur peut encore changer votre rôle. Attendez le démarrage de l\'exercice.' : 'Regardez l\'écran de salle : la situation de départ est présentée.') + '</p>';
+    var isReady = (s.ready || []).indexOf(P.pid) >= 0;
+    b = '<h2>' + (me.obs ? 'Vous êtes observateur' : 'Votre rôle') + '</h2><div class="center">' + (window.SLCI_SCENE ? SLCI_SCENE.avatar({ seed: P.name, vest: role.couleur, role: role.id, size: 96 }) : '') + '</div>'
+      + '<div class="rolecard" style="--rc:' + role.couleur + '"><div class="n">' + esc(role.nom) + '</div><p>' + esc(role.mission) + '</p>'
+      + '<ul class="fiche">' + (role.fiche || []).map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>'
+      + (me.obs ? '<p class="obs-note">Vous suivez ce rôle et répondez à sa place : vos réponses comptent pour votre score, mais seules celles du titulaire font évoluer la situation.</p>' : '') + '</div>'
+      + (isReady ? '<div class="res ok"><div class="h">Prêt ✔</div><div class="pts">' + (s.phase === 'lobby' ? 'Attendez le démarrage' : 'Attendez le lancement de la première étape') + '</div></div>'
+                 : '<button class="btn big blue" id="pReady">J\'ai compris mon rôle ✔</button>')
+      + '<p class="center mut">' + (s.phase === 'lobby' ? 'L\'animateur peut encore changer votre rôle.' : 'Regardez l\'écran de salle : la situation de départ est présentée.') + '</p>';
   } else if (s.phase === 'video') {
     b = '<div class="big-ic">📺</div><h2 class="center">' + esc(s.node.heure + ' · ' + s.node.titre) + '</h2><p class="center mut">Regardez la vidéo sur l\'écran de salle. Les questions arrivent juste après.</p>';
   } else if (s.phase === 'question') {
@@ -656,6 +725,7 @@ function renderPlayer() {
     };
   });
   var back = document.getElementById('pBack'); if (back) back.onclick = function () { location.href = baseUrl(); };
+  var rdy = document.getElementById('pReady'); if (rdy) rdy.onclick = function () { P.net.send({ t: 'ready', pid: P.pid }); rdy.disabled = true; rdy.textContent = 'Envoi…'; };
   playerTick();
 }
 

@@ -14,7 +14,8 @@ window.SLCI_SCENARIOS.push({
     { id: 'epi', nom: 'Équipier de 1re intervention', court: 'Équipier', couleur: '#EF4444', mission: "Vous êtes le plus proche de la chaufferie. Votre priorité : ne créer aucune étincelle." },
     { id: 'sf', nom: 'Serre-file', court: 'Serre-file', couleur: '#10B981', mission: "Vous faites évacuer votre étage, vérifiez les locaux et rendez compte au point de rassemblement." },
     { id: 'acc', nom: 'Appel et accueil des secours', court: 'Accueil', couleur: '#3B82F6', mission: "Vous appelez les secours depuis un endroit sûr et vous guidez les pompiers à leur arrivée." },
-    { id: 'sec', nom: 'Secouriste', court: 'Secouriste', couleur: '#A855F7', mission: "Vous prenez en charge les personnes incommodées." }
+    { id: 'sec', nom: 'Secouriste', court: 'Secouriste', couleur: '#A855F7', mission: "Vous prenez en charge les personnes incommodées." },
+    { id: 'tech', nom: "Responsable technique", court: 'Technique', couleur: '#0EA5E9', mission: "Vous gérez les installations : coupure des énergies selon la procédure, ascenseurs, portes coupe-feu, désenfumage, accès des secours, et vous informez les pompiers sur les installations." },
   ],
   noeuds: {
     odeur: {
@@ -22,6 +23,15 @@ window.SLCI_SCENARIOS.push({
       scene: { gaz: true, avatars: { chef: 'tableau', epi: 'chaufferie', sf: 'etage2', acc: 'accueil', sec: 'accueil' } },
       recit: "Une odeur d'œuf pourri très marquée envahit le couloir près de la chaufferie. Des collègues commencent à en parler. L'accueil se trouve à quelques mètres.",
       questions: {
+        tech: { q: "Odeur de gaz près de la chaufferie. Que faites-vous ?", options: [
+          { t: "Je ne touche à aucun appareil électrique dans la zone, je me prépare à fermer la vanne générale extérieure et je fais en sorte que personne n'utilise l'ascenseur", ok: 1, g: -5, fb: "Exact : vous préparez la coupure sans créer d'étincelle." },
+          { t: "Je coupe le disjoncteur de la chaufferie", ok: 0, g: 15, fb: "Danger : manœuvrer un disjoncteur dans la zone peut provoquer une étincelle." },
+          { t: "Je relance la chaudière pour voir si l'odeur disparaît", ok: 0, g: 20, fb: "Danger majeur : allumage dans une atmosphère chargée de gaz." }
+        ]},
+        sec: { q: "L'évacuation commence. Que faites-vous ?", options: [
+          { t: "Je prends la trousse, je sors avec les autres et je repère les personnes qui se sentent mal", ok: 1, g: -3, fb: "Exact." },
+          { t: "Je reste à mon poste en attendant des instructions", ok: 0, g: 6, fb: "Non : tout le monde sort." }
+        ]},
         chef: { q: "Odeur de gaz forte au rez. Quelle est votre décision ?", options: [
           O("Je fais évacuer tout le bâtiment dans le calme, à la voix, et je fais appeler le 112 depuis l'extérieur. Aucune manipulation électrique dans la zone", 1, -4, "Exact : en cas d'odeur de gaz forte, on évacue sans créer d'étincelle et on alerte depuis un endroit sûr."),
           O("J'attends que le technicien revienne pour avoir son avis", 0, 15, "Non : le gaz continue de s'accumuler. Une odeur forte impose d'agir tout de suite."),
@@ -50,9 +60,17 @@ window.SLCI_SCENARIOS.push({
     vanne: {
       titre: 'Couper le gaz', heure: '08:53', icone: 'evac', duree: 45, evolution: 0,
       scene: { alarme: null, evac: 'partiel', avatars: { chef: 'entree', epi: 'entree', sf: 'etage2', acc: 'dehors', sec: 'rassemblement' } },
-      sceneApres: { vanne: 'fermee', evac: 'total', pmr: 'sortie', avatars: { chef: 'vanne', epi: 'rassemblement', sf: 'rassemblement', acc: 'dehors', sec: 'rassemblement' } },
+      sceneApres: { vanne: 'fermee', evac: 'total', pmr: 'sortie', avatars: { chef: 'dehors', epi: 'rassemblement', sf: 'rassemblement', acc: 'dehors', sec: 'rassemblement', tech: 'vanne' } },
       recit: "Le bâtiment se vide. La vanne de coupure générale du gaz se trouve à l'extérieur, contre la façade, près de l'entrée. Au 2e étage, une collègue en fauteuil roulant attend de l'aide.",
       questions: {
+        tech: { q: "Le chef vous demande de fermer la vanne générale extérieure. Que faites-vous ?", options: [
+          { t: "Je la ferme, je vérifie qu'elle est bien fermée, je note l'heure et j'en informe le chef", ok: 1, g: -5, fb: "Exact : l'heure de fermeture intéresse directement les pompiers et le gestionnaire du réseau." },
+          { t: "Je la ferme puis je retourne dans la chaufferie vérifier si l'odeur diminue", ok: 0, g: 12, fb: "Non : on ne retourne pas dans la zone de la fuite." }
+        ]},
+        sec: { q: "Au point de rassemblement, un collègue asthmatique respire mal après être sorti en courant. Que faites-vous ?", options: [
+          { t: "Je l'installe assis au calme, je l'aide à prendre son traitement habituel s'il l'a sur lui et j'alerte les secours si ça ne s'améliore pas", ok: 1, g: -3, fb: "Exact." },
+          { t: "Je le fais allonger à plat", ok: 0, g: 5, fb: "Non : allongé à plat, il respire plus difficilement." }
+        ]},
         chef: { q: "Que faites-vous de la vanne générale de gaz, à l'extérieur ?", options: [
           O("Je la fais fermer par une personne qui connaît la manœuvre, puisqu'elle est accessible sans danger à l'extérieur, et je note l'heure", 1, -8, "Exact : couper l'arrivée de gaz arrête l'alimentation de la fuite. On note l'heure pour les secours."),
           O("Je n'y touche pas, c'est le travail du gestionnaire de réseau", 0.5, 3, "Prudent, mais si la vanne est accessible sans danger, la fermer limite fortement le risque en attendant les secours."),
@@ -81,6 +99,14 @@ window.SLCI_SCENARIOS.push({
       sceneApres: { evac: 'total', vanne: 'fermee', pmr: 'sortie', pompiers: true, avatars: { chef: 'rassemblement', epi: 'rassemblement', sf: 'rassemblement', acc: 'pompiers', sec: 'rassemblement' } },
       recit: "L'odeur s'étend à tout le rez-de-chaussée. À l'étage, des collègues continuent de travailler : certains n'ont rien senti, d'autres terminent un appel.",
       questions: {
+        tech: { q: "Le gaz s'étend. Que faites-vous ?", options: [
+          { t: "Je ferme la vanne générale à l'extérieur si c'est sans danger et j'empêche l'accès au bâtiment", ok: 1, g: -6, fb: "Exact." },
+          { t: "Je coupe l'électricité générale au tableau du rez", ok: 0, g: 15, fb: "Danger : le tableau est dans la zone où le gaz s'accumule." }
+        ]},
+        sec: { q: "Des collègues veulent rentrer chercher leurs affaires. Que faites-vous ?", options: [
+          { t: "Je les en empêche calmement et je les garde au point de rassemblement", ok: 1, g: -3, fb: "Exact." },
+          { t: "Je les laisse faire s'ils font vite", ok: 0, g: 10, fb: "Non : personne ne rentre avant le feu vert des pompiers." }
+        ]},
         chef: { q: "Le gaz s'étend. Quelle décision prenez-vous ?", options: [
           O("Évacuation complète immédiate, sans exception, et interdiction de rentrer dans le bâtiment", 1, -6, "Exact : plus le gaz s'accumule, plus le risque d'explosion augmente."),
           O("Je laisse les collègues terminer leurs appels en cours", 0, 15, "Non : aucun appel ne justifie de rester dans un bâtiment où le gaz s'accumule.")
@@ -106,6 +132,10 @@ window.SLCI_SCENARIOS.push({
       scene: { evac: 'total', pompiers: true, perimetre: true, victime: true, avatars: { chef: 'rassemblement', epi: 'pompiers', sf: 'rassemblement', acc: 'pompiers', sec: 'victime' } },
       recit: "Les pompiers mesurent la concentration de gaz et installent un périmètre. Au point de rassemblement, un collègue sort une cigarette pour se calmer, un autre veut déplacer sa voiture garée devant la façade. Une collègue a mal à la tête et des nausées.",
       questions: {
+        tech: { q: "Les pompiers demandent des informations techniques. Que leur donnez-vous ?", options: [
+          { t: "L'emplacement de la chaufferie, des compteurs, de la vanne (fermée à telle heure), des tableaux électriques et des aérations", ok: 1, g: -4, fb: "Exact." },
+          { t: "Rien, ils trouveront", ok: 0, g: 8, fb: "Non : vos informations font gagner du temps et évitent des erreurs." }
+        ]},
         chef: { q: "Un collègue veut fumer une cigarette. Votre réaction ?", options: [
           O("J'interdis de fumer et je fais reculer tout le monde au-delà du périmètre fixé par les pompiers", 1, -5, "Exact : aucune flamme près d'une fuite de gaz, même à l'extérieur."),
           O("Je le laisse faire, on est dehors", 0, 15, "Non : le gaz peut s'échapper par les fenêtres ouvertes et la façade.")
@@ -134,6 +164,10 @@ window.SLCI_SCENARIOS.push({
       scene: { gaz: false, perimetre: false, comptage: true, avatars: { chef: 'pompiers', epi: 'rassemblement', sf: 'rassemblement', acc: 'rassemblement', sec: 'victime' } },
       recit: "Les pompiers et le gestionnaire du réseau ont localisé la fuite sur un raccord de la chaudière. La zone est sécurisée, le gaz reste coupé.",
       questions: {
+        tech: { q: "Qui remet le gaz en service ?", options: [
+          { t: "Le gestionnaire du réseau ou un technicien agréé, après réparation ; je fais aussi contrôler la chaudière", ok: 1, g: -3, fb: "Exact." },
+          { t: "Moi, je rouvre la vanne et je relance la chaudière", ok: 0, g: 12, fb: "Non : la remise en service se fait après contrôle par un professionnel." }
+        ]},
         chef: { q: "Quand le personnel peut-il rentrer ?", options: [
           O("Quand les pompiers donnent leur feu vert ; le gaz ne sera rouvert qu'après réparation et contrôle par un professionnel", 1, -3, "Exact."),
           O("Dès que l'odeur a disparu", 0, 10, "Non : l'absence d'odeur ne garantit pas l'absence de danger.")
