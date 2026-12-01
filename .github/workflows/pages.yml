@@ -24,7 +24,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # les machines GitHub ont déjà les bibliothèques système : on ne télécharge que le navigateur
+      - run: npx playwright install chromium
       - run: npm run check
       - uses: actions/upload-pages-artifact@v3
         with:
