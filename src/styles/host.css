@@ -1,0 +1,42 @@
+/* Écran de salle : barre du haut, salle d'attente, rôles, jauge, commandes */
+.host{min-height:100vh;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:24px;padding:14px 28px;background:#07131F;border-bottom:3px solid var(--acc)}
+.topbar .t{font-weight:800;font-size:20px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .k{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.12em}
+.topbar .v{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+.topbar .blk{text-align:right}
+.host-main{flex:1;padding:24px 28px;display:flex;flex-direction:column;gap:20px}
+.lobby{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:28px;align-items:start}
+.qr-box{background:#fff;border-radius:18px;padding:18px;text-align:center;color:#0B1B2E}
+.qr-box svg,.qr-box img{width:100%;height:auto;display:block}
+.qr-box .code{font-size:52px;font-weight:900;letter-spacing:.18em;margin-top:8px}
+.qr-box .url{font-size:13px;word-break:break-all;color:#475569}
+.players{display:flex;flex-wrap:wrap;gap:10px}
+.pchip{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:6px 8px 6px 14px;font-weight:600}
+.pchip select{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:4px 8px;font-size:13px}
+.pchip .x{background:transparent;color:var(--mut);font-size:18px;padding:0 6px}
+.role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.role{background:var(--card);border-radius:14px;padding:14px;border-top:5px solid var(--rc,#888)}
+.role .rn{font-weight:800;font-size:16px}
+.role .rp{color:var(--mut);font-size:14px;margin-top:4px;min-height:1.2em}
+.role .st{margin-top:10px;font-size:15px;font-weight:700}
+.role.answered .st{color:var(--acc)}
+.role.r-ok{background:#0F3B26}.role.r-mid{background:#4A3410}.role.r-ko{background:#4C1515}
+.role .ans{font-size:14px;margin-top:8px;line-height:1.35}
+.role .fb{font-size:13px;margin-top:6px;color:#CBD5E1;line-height:1.35}
+.role.empty{opacity:.4}
+
+.cd{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:16px;text-align:center}
+.cd .n{font-size:64px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+.cd .l{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em;margin-top:6px}
+.cd.warn .n{color:var(--mid)}.cd.urgent .n{color:var(--ko)}
+.gauge{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:16px;flex:1;display:flex;flex-direction:column;align-items:center;gap:10px}
+.gauge .l{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em}
+.gauge .bar{width:56px;flex:1;min-height:110px;background:#0A1626;border-radius:28px;position:relative;overflow:hidden;border:2px solid var(--line)}
+.gauge .fill{position:absolute;left:0;right:0;bottom:0;border-radius:0 0 26px 26px;transition:height 1.2s ease,background 1.2s}
+.gauge .lab{font-weight:800;font-size:18px;text-align:center}
+.gauge .delta{font-weight:800;font-size:22px}
+.controls{display:flex;gap:12px;justify-content:flex-end;align-items:center;flex-wrap:wrap;position:sticky;bottom:0;background:var(--bg);padding:12px 0;z-index:5}
+.progress{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:14px}
+.progress i{width:28px;height:6px;border-radius:3px;background:var(--line);display:inline-block}
+.progress i.on{background:var(--acc)}

@@ -1,0 +1,13 @@
+/* Débriefing */
+.debrief{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.debrief .full{grid-column:1/-1}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{margin:0 0 12px;font-size:18px}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+table.t th{text-align:left;color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.t td{padding:8px;border-bottom:1px solid #1C3657;vertical-align:top}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.tag.ok{background:#14532D;color:#BBF7D0}.tag.mid{background:#713F12;color:#FDE68A}.tag.ko{background:#7F1D1D;color:#FECACA}
+.rework li{margin-bottom:12px;line-height:1.45}
+.rework .good{color:#86EFAC}
+.legal{font-size:13px;color:var(--mut)}
