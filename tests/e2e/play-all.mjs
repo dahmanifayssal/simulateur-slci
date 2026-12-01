@@ -95,9 +95,9 @@ for (let si = 0; si < count; si++) {
   await host.waitForTimeout(1500); await snap(host, `s${si}-finale`); await snap(phone, `s${si}-ph-finale`);
   await host.click('#bDebrief'); await host.waitForTimeout(600); await snap(host, `s${si}-debrief`);
   check(await host.$('.debrief'), 's' + si + ' débriefing affiché');
-  // recommencer : le téléphone revient à sa fiche de rôle
   await host.click('#bAgain');
-  await phone.waitForFunction(() => /Votre rôle|observateur/.test(document.querySelector('.ph-body h2')?.textContent || ''), null, { timeout: 5000 });
+  // recommencer : le téléphone revient à sa fiche de rôle et doit la reconfirmer
+  await phone.waitForSelector('#pReady', { timeout: 5000 });
   console.log('scénario ' + si + ' : ' + step + ' étapes, OK');
   await ctx.close();
 }

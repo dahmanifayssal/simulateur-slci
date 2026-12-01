@@ -154,6 +154,7 @@ describe('moteur', () => {
       expect(rework(H).every((x) => x.r.ok !== 1)).toBe(true);
       resetGame(H);
       expect(H.phase).toBe('lobby'); expect(H.round).toBe(1); expect(H.order.length).toBe(8);
+      expect(H.ready).toEqual({});
     });
   }
   it('replaceScenario réattribue les rôles inconnus', () => {

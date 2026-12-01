@@ -164,6 +164,8 @@ export function endGame(H: GameState): void { H.phase = 'end'; }
 export function resetGame(H: GameState): void {
   H.phase = 'lobby'; H.history = []; H.nodeId = null; H.fin = null; H.nextId = null; H.answers = {};
   H.gravite = H.scen.graviteInitiale; H.lastDelta = 0; H.startedAt = 0; H.endedAt = 0; H.sceneState = null;
+  // chacun reconfirme son rôle au prochain briefing (il peut avoir changé entre-temps)
+  H.ready = {};
   H.order.forEach((p) => { H.players[p].score = 0; });
   H.round = (H.round || 0) + 1;
 }
