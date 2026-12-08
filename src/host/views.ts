@@ -3,7 +3,7 @@ import qrcode from 'qrcode-generator';
 import type { GameState } from '../types';
 import { esc, gravInfo, mmss, okClass, okLabel, sec1, ICONS } from '../ui/util';
 import { ficheOf, maxPerRole, obsOf, playersOf, roleById } from '../engine/roles';
-import { currentNode, expectedPids } from '../engine/game';
+import { currentNode, expectedPids, LOOK, lookOf } from '../engine/game';
 import { gravityCurve, ranking, roleStats, rework } from '../engine/stats';
 import { avatar } from '../scene/scene';
 
@@ -24,7 +24,7 @@ export function hostPage(H: GameState, c: ViewCtx): string {
   let h = '<div class="host">' + topbar(H, c) + '<div class="host-main">';
   if (H.phase === 'lobby') h += lobbyHtml(H, c);
   else if (H.phase === 'intro') h += introHtml(H);
-  else if (H.phase === 'question' || H.phase === 'reveal' || H.phase === 'video' || H.phase === 'finale') h += stageHtml(H, c);
+  else if (H.phase === 'question' || H.phase === 'suspense' || H.phase === 'reveal' || H.phase === 'video' || H.phase === 'finale') h += stageHtml(H, c);
   else h += debriefHtml(H, c);
   return h + '</div></div>';
 }
@@ -57,6 +57,9 @@ export function lobbyHtml(H: GameState, c: ViewCtx): string {
     + '<p class="mut" style="font-size:14px">Chaque rôle doit avoir au moins un titulaire. Titulaires par rôle : '
     + '<select id="selMax">' + [1, 2, 3].map((k) => '<option value="' + k + '"' + (maxPerRole(H) === k ? ' selected' : '') + '>' + k + '</option>').join('') + '</select>'
     + ' — au-delà, les participants deviennent observateurs : ils répondent pour le score, sans modifier la situation.</p>'
+    + '<p class="mut" style="font-size:14px">Temps pour regarder l\'écran après les réponses : '
+    + '<select id="selLook">' + LOOK.map((l, i) => '<option value="' + i + '"' + (lookOf(H) === l ? ' selected' : '') + '>' + l.nom + (l.pause ? ' (' + l.pause + ' s + ' + l.hold + ' s)' : '') + '</option>').join('') + '</select>'
+    + ' — compte à rebours « Regardez l\'écran » avant le résultat, puis le temps de suivre l\'évolution avant que chacun voie son résultat sur son téléphone.</p>'
     + '<div class="controls" style="justify-content:flex-start;margin-top:18px">'
     + '<button class="btn big" id="bStart"' + (H.order.length ? '' : ' disabled') + '>Démarrer l\'exercice ▶</button>'
     + '<button class="btn ghost" id="bBot">+ Joueur virtuel</button>'
@@ -81,18 +84,19 @@ export function introHtml(H: GameState): string {
 }
 
 function progressHtml(H: GameState): string {
-  const cur = H.phase === 'question' || H.phase === 'video', done = H.history.length + (cur ? 1 : 0);
+  const cur = H.phase === 'question' || H.phase === 'suspense' || H.phase === 'video', done = H.history.length + (cur ? 1 : 0);
   return '<div class="progress">Étape ' + done + ' ' + Array.from({ length: done }, () => '<i class="on"></i>').join('') + '</div>';
 }
 
 export function stageHtml(H: GameState, c: ViewCtx): string {
-  const n = currentNode(H), fin = H.phase === 'finale', rev = H.phase === 'reveal' || fin, vid = H.phase === 'video';
-  const clock = rev || vid ? '<div class="cd"><div class="n">' + n.heure + '</div><div class="l">Heure du scénario</div></div>'
+  const n = currentNode(H), fin = H.phase === 'finale', rev = H.phase === 'reveal' || fin, vid = H.phase === 'video', sus = H.phase === 'suspense';
+  const clock = rev || vid || sus ? '<div class="cd"><div class="n">' + n.heure + '</div><div class="l">Heure du scénario</div></div>'
     : '<div class="cd" data-cd><div class="n">' + n.duree + '</div><div class="l">secondes</div></div><div class="ans-count" id="ansCount">' + ansCountTxt(H) + '</div>';
   let h = vid
     ? '<div class="scene-wrap video"><video id="nodeVideo" src="' + esc(n.video) + '" autoplay playsinline preload="auto"></video><div class="hud hud-r">' + clock + '</div></div>'
     : '<div class="scene-wrap"><div class="scene-slot" id="sceneSlot"></div><div class="hud hud-l">' + gaugeHtml(H, rev) + '</div><div class="hud hud-r">' + clock + '</div>'
       + (c.retro && H.phase === 'question' && c.now - H.nodeStartedAt < 2500 ? '<div class="lvl"><div class="lvl-n">NIVEAU ' + (H.history.length + 1) + '</div><div class="lvl-t">' + esc(n.titre) + '</div></div>' : '')
+      + (sus ? '<div class="look"><div class="look-t">Tous les regards vers l\'écran</div><div class="look-n" data-look>' + Math.max(1, Math.ceil((H.revealAt - c.now) / 1000)) + '</div><div class="look-s">Résultat dans…</div></div>' : '')
       + (fin ? '<div class="finale ' + (H.fin === 'echec' ? 'lose' : 'win') + '"><div class="fz-t">' + (H.fin === 'echec' ? 'GAME OVER' : 'MISSION ACCOMPLIE !') + '</div><div class="fz-s">' + esc((H.fin && H.scen.fins[H.fin] || { titre: '' }).titre || '') + '</div></div>' : '')
       + '</div>';
   h += '<div class="caption"><div class="ic">' + (ICONS[n.icone] || '⚠️') + '</div><div><div class="h">' + n.heure + ' · ' + esc(n.titre) + '</div><p>' + esc(n.recit) + '</p></div></div>';
@@ -100,6 +104,7 @@ export function stageHtml(H: GameState, c: ViewCtx): string {
   h += '<div class="controls">' + progressHtml(H) + '<span style="flex:1"></span>'
     + (fin ? '<button class="btn big" id="bDebrief">Voir le débriefing ▶</button>'
       : rev ? '<button class="btn big" id="bNext">' + ((H.nextId || '').indexOf('fin:') === 0 ? 'Fin de la partie ▶' : 'Suite du scénario ▶') + '</button>'
+      : sus ? '<button class="btn ghost" id="bNow">Afficher le résultat maintenant</button>'
       : vid ? '<button class="btn big" id="bSkip">Passer la vidéo ▶</button>'
       : '<button class="btn ghost" id="bClose">Clore les réponses</button>')
     + '</div>';
@@ -122,6 +127,7 @@ export function rolesHtml(H: GameState): string {
     if (!pids.length) { cls += ' empty'; st = 'Rôle non tenu'; }
     else if (!q) st = 'Observe la situation';
     else if (H.phase === 'video') st = 'Regarde la vidéo';
+    else if (H.phase === 'suspense') { const nb = pids.filter((p) => H.answers[p]).length; st = nb ? '✓ Réponse verrouillée' : 'Pas de réponse'; if (nb) cls += ' answered'; }
     else if (!rev || !last) {
       const nb = pids.filter((p) => H.answers[p]).length;
       st = nb === pids.length ? '✓ Répondu' : '… ' + nb + '/' + pids.length + ' réponse(s)';

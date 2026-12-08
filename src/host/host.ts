@@ -62,7 +62,7 @@ function answer(pid: string, nodeId: string | null, shown: number): void {
   if (!E.recordAnswer(h, pid, nodeId, shown, Date.now())) return;
   SND.sfx('reponse');
   save(); renderRoles(); broadcast();
-  if (E.allAnswered(h)) setTimeout(() => { if (h.phase === 'question') reveal(); }, 900);
+  if (E.allAnswered(h)) setTimeout(() => { if (h.phase === 'question') closeQuestion(); }, 900);
 }
 
 /* ---------- boucle : chrono, compte à rebours, fin du temps ---------- */
@@ -75,6 +75,11 @@ function loop(): void {
     const left = H.endsAt - now, cd = document.querySelector('[data-cd]');
     if (cd) { (cd.querySelector('.n') as HTMLElement).textContent = String(Math.ceil(Math.max(0, left) / 1000)); cd.className = 'cd' + (left < 6000 ? ' urgent' : left < 15000 ? ' warn' : ''); }
     SND.setUrgency(left < 6000 ? 2 : left < 15000 ? 1 : 0);
+    if (left <= 0) closeQuestion();
+  } else if (H.phase === 'suspense') {
+    const left = H.revealAt - now, n = Math.max(1, Math.ceil(left / 1000));
+    const el = document.querySelector('[data-look]');
+    if (el && el.textContent !== String(n)) { el.textContent = String(n); if (left > 0) SND.sfx('tic'); }
     if (left <= 0) reveal();
   }
 }
@@ -123,6 +128,16 @@ function scheduleBots(): void {
     if (shown == null) return;
     botTimers.push(setTimeout(() => answer(pid, nodeId === h.nodeId ? h.nodeId : null, shown), 2000 + rng() * Math.max(1000, dur * 0.4)));
   });
+}
+/** Fin des réponses : pause « Regardez l'écran » si elle est réglée, sinon résultat immédiat. */
+function closeQuestion(): void {
+  botTimers.forEach(clearTimeout); botTimers = [];
+  const r = E.closeAnswers(G(), Date.now());
+  if (r === 'reveal') return reveal();
+  if (r !== 'suspense') return;
+  SND.stopMusic(); SND.setUrgency(0);
+  SND.sfx('prealerte');
+  save(); render(); broadcast();
 }
 function reveal(): void {
   botTimers.forEach(clearTimeout); botTimers = [];
@@ -196,7 +211,10 @@ function bind(): void {
   const sm = document.getElementById('selMax') as HTMLSelectElement | null;
   if (sm) sm.onchange = () => { h.maxPerRole = +sm.value; rebalance(h); changed(); };
   on('bFirst', () => startNode(h.scen.debut));
-  on('bClose', reveal);
+  on('bClose', closeQuestion);
+  on('bNow', reveal);
+  const sl = document.getElementById('selLook') as HTMLSelectElement | null;
+  if (sl) sl.onchange = () => { h.look = +sl.value; changed(); };
   on('bFs', toggleFullscreen);
   on('bSnd', () => {
     SND.setOn(!SND.isOn());

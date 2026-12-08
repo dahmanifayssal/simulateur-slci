@@ -10,8 +10,13 @@ import { baseUrl, esc, lsSet, okClass, okLabel, uid } from '../ui/util';
 interface PlayerCtx {
   code: string; pid: string; name: string; st: PublicState | null; net: Transport | null;
   picked: Record<string, number>; localEnds: number; joined: boolean; round: number; sfxNode: string | null;
+  /** fin locale du compte à rebours « Regardez l'écran », et heure locale du retour personnel par étape */
+  localReveal: number; fbAt: Record<string, number>; vibNode: string | null; held: boolean;
 }
-const P: PlayerCtx = { code: '', pid: '', name: '', st: null, net: null, picked: {}, localEnds: 0, joined: false, round: 0, sfxNode: null };
+const P: PlayerCtx = {
+  code: '', pid: '', name: '', st: null, net: null, picked: {}, localEnds: 0, joined: false, round: 0, sfxNode: null,
+  localReveal: 0, fbAt: {}, vibNode: null, held: false
+};
 let app: HTMLElement;
 
 export function startPlayer(root: HTMLElement, code: string, name: string): void {
@@ -31,21 +36,35 @@ export function startPlayer(root: HTMLElement, code: string, name: string): void
   render();
 }
 
+/** Le téléphone garde « Regardez l'écran » pendant que l'écran de salle montre l'évolution. */
+function holding(s: PublicState | null): boolean {
+  return !!(s && s.phase === 'reveal' && s.node && Date.now() < (P.fbAt[s.node.id] || 0));
+}
+function buzz(): void {
+  try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) { /* vibration indisponible (iPhone) */ }
+}
+
 function me(s: PublicState | null) { return s ? s.players.find((p) => p.pid === P.pid) : undefined; }
 
 /** Clé de la vue : on ne redessine que si elle change, pour ne pas perdre le geste en cours. */
 function viewKey(s: PublicState | null): string {
   if (!s) return '';
   const mm = me(s);
-  return [s.phase, s.node && s.node.id, mm && mm.role, mm && mm.obs, mm && mm.score, s.answered.indexOf(P.pid) >= 0, !!mm, (s.ready || []).indexOf(P.pid) >= 0].join('|');
+  return [s.phase, s.node && s.node.id, mm && mm.role, mm && mm.obs, mm && mm.score, s.answered.indexOf(P.pid) >= 0, !!mm, (s.ready || []).indexOf(P.pid) >= 0, holding(s)].join('|');
 }
 
 function onMsg(m: NetMsg): void {
   if (!m || m.t !== 'state' || m.code !== P.code) return;
   let prev = P.st; P.st = m;
-  if ((m.round || 0) !== (P.round || 0)) { P.round = m.round || 0; P.picked = {}; P.sfxNode = null; prev = null; }
+  if ((m.round || 0) !== (P.round || 0)) { P.round = m.round || 0; P.picked = {}; P.sfxNode = null; P.fbAt = {}; P.vibNode = null; prev = null; }
   P.joined = !!me(m);
   if (m.phase === 'question') P.localEnds = Date.now() + m.remaining;
+  if (m.phase === 'suspense' && m.node) {
+    P.localReveal = Date.now() + (m.countdown || 0);
+    if (P.vibNode !== m.node.id) { P.vibNode = m.node.id; buzz(); }
+  }
+  // l'heure du retour personnel est fixée à la première réception du résultat (les rappels suivants ne la repoussent pas)
+  if (m.phase === 'reveal' && m.node && P.fbAt[m.node.id] == null) P.fbAt[m.node.id] = Date.now() + (m.holdMs || 0);
   if (viewKey(prev) !== viewKey(m)) render();
   // renvoyer la réponse si l'écran de salle ne l'a pas reçue
   if (m.phase === 'question' && m.node && P.picked[m.node.id] != null && m.answered.indexOf(P.pid) < 0) {
@@ -54,9 +73,17 @@ function onMsg(m: NetMsg): void {
 }
 
 function tick(): void {
+  const s = P.st;
+  if (!s) return;
+  if (s.phase === 'reveal' && holding(s) !== P.held) return render();
+  const ln = document.querySelector('[data-ln]');
+  if (ln) {
+    const end = s.phase === 'suspense' ? P.localReveal : s.node ? P.fbAt[s.node.id] || 0 : 0;
+    ln.textContent = String(Math.max(1, Math.ceil((end - Date.now()) / 1000)));
+  }
   const bar = document.querySelector<HTMLElement>('[data-tb]');
-  if (!bar || !P.st || P.st.phase !== 'question') return;
-  const left = Math.max(0, P.localEnds - Date.now()), pct = left / (P.st.duree * 1000) * 100;
+  if (!bar || s.phase !== 'question') return;
+  const left = Math.max(0, P.localEnds - Date.now()), pct = left / (s.duree * 1000) * 100;
   (bar.firstChild as HTMLElement).style.width = pct + '%';
   bar.className = 'timebar' + (left < 6000 ? ' urgent' : left < 15000 ? ' warn' : '');
   const t = document.querySelector('[data-tl]'); if (t) t.textContent = Math.ceil(left / 1000) + ' s';
@@ -98,6 +125,14 @@ function bodyHtml(s: PublicState | null, retro: boolean): string {
     else b += '<div class="q">' + esc(q.q) + '</div>' + q.options.map((o, i) => '<button class="opt" data-opt="' + i + '">' + esc(o) + '</button>').join('');
     return b;
   }
+  if (s.phase === 'suspense' && node) {
+    return '<div class="lookup"><div class="arrow"></div><div class="lt">LEVEZ LA TÊTE !</div><div class="ls">Regardez l\'écran de salle : le résultat de cette étape va s\'afficher.</div>'
+      + '<div class="ln" data-ln>' + Math.max(1, Math.ceil((P.localReveal - Date.now()) / 1000)) + '</div><div class="lm">Réponses verrouillées</div></div>';
+  }
+  if (s.phase === 'reveal' && node && holding(s)) {
+    return '<div class="lookup"><div class="arrow"></div><div class="lt">REGARDEZ L\'ÉCRAN</div><div class="ls">La situation évolue selon les décisions de l\'équipe.</div>'
+      + '<div class="lm">Votre résultat personnel dans <b data-ln>' + Math.max(1, Math.ceil(((P.fbAt[node.id] || 0) - Date.now()) / 1000)) + '</b> s</div></div>';
+  }
   if (s.phase === 'reveal' && node) {
     const r = s.reveal && s.reveal[P.pid], q2 = node.questions[mm.role];
     let b: string;
@@ -125,12 +160,16 @@ function render(): void {
   const s = P.st, mm = me(s), retro = !s || (s.style || 'retro') === 'retro';
   const role = mm && s ? s.roles.find((r) => r.id === mm.role) : undefined;
   let mood: 'ok' | 'mid' | 'ko' | null = null;
-  if (s && s.phase === 'reveal' && s.reveal && s.reveal[P.pid]) { const rr = s.reveal[P.pid]; mood = rr.opt == null ? 'ko' : rr.ok === 1 ? 'ok' : rr.ok === 0.5 ? 'mid' : 'ko'; }
+  P.held = holding(s);
+  if (s && s.phase === 'reveal' && !P.held && s.reveal && s.reveal[P.pid]) { const rr = s.reveal[P.pid]; mood = rr.opt == null ? 'ko' : rr.ok === 1 ? 'ok' : rr.ok === 0.5 ? 'mid' : 'ko'; }
+  // pendant l'attente, le score ne trahit pas encore le résultat
+  const gained = P.held && s && s.reveal && s.reveal[P.pid] ? s.reveal[P.pid].points : 0;
+  const shownScore = (mm ? mm.score : 0) - gained;
   const av = role ? avatar({ seed: P.name, vest: role.couleur, role: role.id, mood, size: 30 }) : '';
-  const top = '<div class="ph-top" style="--rc:' + (role ? role.couleur : '#14B8A6') + '">' + av + '<span class="nm">' + esc(P.name) + '</span>' + (role && mm ? '<span class="rl">' + (mm.obs ? '👁 Obs. · ' + esc(role.court || role.nom) : esc(role.nom)) + '</span>' : '') + '<span class="sc">' + (mm ? mm.score : 0) + ' pts</span></div>';
+  const top = '<div class="ph-top" style="--rc:' + (role ? role.couleur : '#14B8A6') + '">' + av + '<span class="nm">' + esc(P.name) + '</span>' + (role && mm ? '<span class="rl">' + (mm.obs ? '👁 Obs. · ' + esc(role.court || role.nom) : esc(role.nom)) + '</span>' : '') + '<span class="sc">' + shownScore + ' pts</span></div>';
   const b = bodyHtml(s, retro);
   document.body.classList.toggle('retro', retro);
-  if (s && s.phase === 'reveal' && s.node && P.sfxNode !== s.node.id) {
+  if (s && s.phase === 'reveal' && !P.held && s.node && P.sfxNode !== s.node.id) {
     P.sfxNode = s.node.id; const mine = s.reveal && s.reveal[P.pid];
     if (mine) SND.sfx(mine.ok === 1 ? 'bon' : retro && (mine.ok === 0 || mine.opt == null) ? 'chute' : 'mauvais');
   }

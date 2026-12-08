@@ -95,7 +95,8 @@ export interface Scenario {
 
 /* ---------- état de partie (écran de salle) ---------- */
 
-export type Phase = 'lobby' | 'intro' | 'pending' | 'video' | 'question' | 'reveal' | 'finale' | 'end';
+/** suspense : réponses closes, compte à rebours « Regardez l'écran » avant le résultat */
+export type Phase = 'lobby' | 'intro' | 'pending' | 'video' | 'question' | 'suspense' | 'reveal' | 'finale' | 'end';
 export type Style = 'retro' | 'classique';
 
 export interface Player {
@@ -166,6 +167,13 @@ export interface GameState {
   ready: Record<string, boolean>;
   perm: Record<RoleId, number[]>;
   sceneState: SceneState | null;
+  /** temps laissé pour regarder l'écran : index dans LOOK (0 = aucun … 3 = long) */
+  look: number;
+  /** heure de clôture des réponses, et heure prévue du résultat (phase suspense) */
+  closedAt: number;
+  revealAt: number;
+  /** heure d'affichage du résultat sur l'écran de salle */
+  revealedAt: number;
 }
 
 /* ---------- messages réseau ---------- */
@@ -225,6 +233,10 @@ export interface PublicState {
   node: PublicNode | null;
   answered: string[];
   remaining: number;
+  /** phase suspense : millisecondes avant le résultat */
+  countdown: number;
+  /** phase reveal : millisecondes pendant lesquelles le téléphone garde « Regardez l'écran » avant le retour personnel */
+  holdMs: number;
   duree: number;
   reveal: Record<string, PublicReveal> | null;
   fin: Fin | null;

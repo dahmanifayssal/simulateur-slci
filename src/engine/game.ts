@@ -7,13 +7,23 @@ import { allOf, ficheOf, playersOf } from './roles';
 
 export type Rng = () => number;
 const clamp = (v: number): number => Math.max(0, Math.min(100, v));
+/** Temps laissé aux joueurs pour lever la tête : pause avant le résultat, puis délai avant le retour sur le téléphone (secondes). */
+export const LOOK = [
+  { nom: 'Aucun', pause: 0, hold: 0 },
+  { nom: 'Court', pause: 3, hold: 4 },
+  { nom: 'Normal', pause: 4, hold: 6 },
+  { nom: 'Long', pause: 6, hold: 9 }
+] as const;
+export const LOOK_DEFAULT = 2;
+export function lookOf(H: GameState): (typeof LOOK)[number] { return LOOK[H.look != null && LOOK[H.look] ? H.look : LOOK_DEFAULT]; }
 export const NO_ANSWER_FB = "Pas de réponse dans le temps imparti : l'hésitation a un coût en situation réelle.";
 
 export function newGame(scen: Scenario, code: string): GameState {
   return {
     code, scen, phase: 'lobby', players: {}, order: [], gravite: scen.graviteInitiale, startedAt: 0, endedAt: 0,
     nodeId: null, nodeStartedAt: 0, endsAt: 0, answers: {}, history: [], nextId: null, fin: null, lastDelta: 0,
-    botN: 0, style: 'retro', round: 0, maxPerRole: 2, ready: {}, perm: {}, sceneState: null
+    botN: 0, style: 'retro', round: 0, maxPerRole: 2, ready: {}, perm: {}, sceneState: null,
+    look: LOOK_DEFAULT, closedAt: 0, revealAt: 0, revealedAt: 0
   };
 }
 
@@ -98,6 +108,17 @@ export function recordAnswer(H: GameState, pid: string, nodeId: string | null, s
   return true;
 }
 
+/** Clôt les réponses. Avec une pause, passe en phase suspense (compte à rebours « Regardez l'écran »)
+ * et renvoie 'suspense' ; sans pause, renvoie 'reveal' : l'appelant révèle tout de suite. */
+export function closeAnswers(H: GameState, now: number): 'suspense' | 'reveal' | null {
+  if (H.phase !== 'question') return null;
+  H.closedAt = now;
+  const p = lookOf(H).pause;
+  if (!p) return 'reveal';
+  H.phase = 'suspense'; H.revealAt = now + p * 1000;
+  return 'suspense';
+}
+
 /** Points d'une réponse : 100 + bonus de rapidité (jusqu'à 50) si bonne, 40 si partielle. */
 export function pointsFor(ok: number | null, ms: number, dureeS: number): number {
   if (ok === 1) return 100 + Math.round(50 * Math.max(0, 1 - ms / (dureeS * 1000)));
@@ -117,7 +138,9 @@ export function nextOf(n: ScenarioNode, gravite: number): string {
 
 /** Clôt les réponses : scores, évolution de la gravité, choix de la suite. */
 export function reveal(H: GameState, now: number): { entry: HistoryEntry; alarmGen: boolean; someFail: boolean } | null {
-  if (H.phase !== 'question') return null;
+  if (H.phase !== 'question' && H.phase !== 'suspense') return null;
+  // la durée de l'étape s'arrête à la clôture des réponses, pas à la fin de la pause
+  const closed = H.phase === 'suspense' && H.closedAt ? H.closedAt : now;
   const n = currentNode(H), avant = H.gravite, results: Result[] = [];
   let delta = n.evolution || 0;
   Object.keys(n.questions).forEach((rid) => {
@@ -139,12 +162,12 @@ export function reveal(H: GameState, now: number): { entry: HistoryEntry; alarmG
   });
   H.gravite = clamp(Math.round(H.gravite + delta));
   H.lastDelta = H.gravite - avant;
-  const entry: HistoryEntry = { nodeId: H.nodeId as string, titre: n.titre, heure: n.heure, avant, apres: H.gravite, ms: now - H.nodeStartedAt, results };
+  const entry: HistoryEntry = { nodeId: H.nodeId as string, titre: n.titre, heure: n.heure, avant, apres: H.gravite, ms: closed - H.nodeStartedAt, results };
   H.history.push(entry);
   H.nextId = nextOf(n, H.gravite);
   const prevAl = (H.sceneState || {}).alarme;
   H.sceneState = mergeScene(H.sceneState, n.sceneApres);
-  H.phase = 'reveal';
+  H.phase = 'reveal'; H.revealedAt = now;
   return { entry, alarmGen: H.sceneState.alarme === 'gen' && prevAl !== 'gen', someFail: results.some((x) => x.ok === 0 || x.ok == null) };
 }
 
@@ -194,9 +217,11 @@ export function publicState(H: GameState, now: number): PublicState {
     players: H.order.map((pid) => { const p = H.players[pid]; return { pid, name: p.name, role: p.role, obs: !!p.obs, score: p.score }; }),
     ready: Object.keys(H.ready || {}),
     node: null, answered: Object.keys(H.answers), remaining: H.phase === 'question' ? Math.max(0, H.endsAt - now) : 0,
+    countdown: H.phase === 'suspense' ? Math.max(0, H.revealAt - now) : 0,
+    holdMs: H.phase === 'reveal' ? Math.max(0, H.revealedAt + lookOf(H).hold * 1000 - now) : 0,
     duree: n ? n.duree : 0, reveal: null, fin: H.fin ? H.scen.fins[H.fin] : null
   };
-  if (n && (H.phase === 'question' || H.phase === 'reveal' || H.phase === 'video')) {
+  if (n && (H.phase === 'question' || H.phase === 'suspense' || H.phase === 'reveal' || H.phase === 'video')) {
     const qs: Record<string, { q: string; options: string[] }> = {};
     Object.keys(n.questions).forEach((rid) => {
       const q = n.questions[rid], pm = H.perm[rid] || q.options.map((_, i) => i);

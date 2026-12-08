@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { SCENARIOS } from '../../src/scenarios';
 import { lintScenario, validateScenario } from '../../src/engine/validate';
 import {
-  newGame, startGame, startNode, beginQuestion, recordAnswer, reveal, goNext, resetGame, publicState,
+  newGame, startGame, startNode, beginQuestion, recordAnswer, reveal, goNext, resetGame, publicState, closeAnswers, LOOK,
   botChoice, pointsFor, nextOf, mergeScene, allAnswered, shuffled, replaceScenario
 } from '../../src/engine/game';
 import { addPlayer, autoRole, playersOf, obsOf, rebalance, emptyRoles, setPlayerRole } from '../../src/engine/roles';
@@ -106,6 +106,35 @@ describe('moteur', () => {
       + H.scen.roles.reduce((s, ro) => s + n.questions[ro.id].options.find((o) => o.ok === 1)!.g, 0))));
     expect(H.gravite).toBe(expected);
     expect(publicState(H, 6000).reveal!.p0.ok).toBe(1);
+  });
+  it('pause « Regardez l\'écran » : réponses verrouillées, compte à rebours, puis délai du retour sur le téléphone', () => {
+    const H = gameWith(SCENARIOS[0], 6), rng = seeded(3);
+    startGame(H, 0); startNode(H, H.scen.debut, rng); beginQuestion(H, 1000);
+    const look = LOOK[H.look];
+    expect(look.pause).toBeGreaterThan(0);
+    expect(recordAnswer(H, 'p0', H.nodeId, 0, 4000)).toBe(true);
+    expect(closeAnswers(H, 5000)).toBe('suspense');
+    expect(H.phase).toBe('suspense');
+    expect(recordAnswer(H, 'p1', H.nodeId, 0, 5500)).toBe(false); // plus de réponse pendant la pause
+    const pub = publicState(H, 6000);
+    expect(pub.countdown).toBe(look.pause * 1000 - 1000);
+    expect(pub.node).not.toBeNull();
+    expect(pub.reveal).toBeNull();
+    expect(JSON.stringify(pub)).not.toMatch(/"ok"/);
+    const r = reveal(H, 5000 + look.pause * 1000)!;
+    expect(r.entry.ms).toBe(4000); // durée de l'étape arrêtée à la clôture, pas à la fin de la pause
+    expect(publicState(H, 5000 + look.pause * 1000).holdMs).toBe(look.hold * 1000);
+    expect(publicState(H, 5000 + look.pause * 1000 + look.hold * 1000 + 1).holdMs).toBe(0);
+  });
+  it('réglage « Aucun » : résultat immédiat, sans attente sur le téléphone', () => {
+    const H = gameWith(SCENARIOS[0], 6);
+    H.look = 0;
+    startGame(H, 0); startNode(H, H.scen.debut, seeded()); beginQuestion(H, 0);
+    expect(closeAnswers(H, 2000)).toBe('reveal');
+    expect(H.phase).toBe('question');
+    reveal(H, 2000);
+    expect(publicState(H, 2000).holdMs).toBe(0);
+    expect(closeAnswers(H, 3000)).toBeNull();
   });
   it('sans réponse : effet sansReponse et zéro point', () => {
     const H = gameWith(SCENARIOS[1], 6);

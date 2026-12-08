@@ -72,6 +72,8 @@ for (let si = 0; si < count; si++) {
   await phone.goto(base + '?join=' + code); await phone.fill('#jName', 'Alex'); await phone.click('#jGo');
   await host.waitForSelector('.pchip', { timeout: 5000 });
   for (let k = 0; k < 5; k++) await host.click('#bBot');
+  // pause courte (3 s + 4 s) pour garder un test rapide ; elle est quand même vérifiée à chaque étape
+  await host.selectOption('#selLook', '1');
   await host.waitForTimeout(400); await snap(host, `s${si}-lobby`);
   await phone.waitForSelector('#pReady', { timeout: 5000 }); await snap(phone, `s${si}-ph-role`);
   await host.click('#bStart'); await phone.click('#pReady');
@@ -86,7 +88,18 @@ for (let si = 0; si < count; si++) {
     await phone.click('[data-opt="0"]');
     await host.waitForTimeout(300);
     await host.click('#bClose').catch(() => {});
-    await host.waitForSelector('#bNext', { timeout: 5000 });
+    // pause « Regardez l'écran » : compte à rebours sur l'écran de salle, « Levez la tête » sur le téléphone
+    await phone.waitForSelector('.lookup', { timeout: 5000 });
+    if (step === 1) {
+      check(await host.$('.look-n'), 's' + si + ' compte à rebours sur l\'écran de salle');
+      check(!(await phone.$('[data-opt]')), 's' + si + ' plus de réponse possible pendant la pause');
+    }
+    await host.waitForSelector('#bNext', { timeout: 6000 });
+    if (step === 1) {
+      await phone.waitForTimeout(800);
+      check(await phone.$('.lookup'), 's' + si + ' le téléphone attend avant le résultat personnel');
+    }
+    await phone.waitForSelector('.res, .big-ic', { timeout: 8000 });
     await host.waitForTimeout(2600); await snap(host, `s${si}-r${step}`); await snap(phone, `s${si}-ph-r${step}`);
     await host.click('#bNext'); await host.waitForTimeout(600);
     if (await host.$('#bDebrief')) break;

@@ -1,0 +1,21 @@
+/* Pause « Regardez l'écran » : écran de salle (compte à rebours sur la scène) et téléphone (levez la tête). */
+.look{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;pointer-events:none;background:rgba(7,19,31,.62)}
+.look-t{font-size:clamp(22px,3vw,44px);font-weight:900;color:#fff;text-align:center;padding:0 20px;text-shadow:3px 3px 0 #000}
+.look-n{font-size:clamp(90px,14vw,200px);font-weight:900;line-height:1;color:#FDE047;text-shadow:6px 6px 0 #7C2D12;font-variant-numeric:tabular-nums;animation:lookpulse 1s ease-out infinite}
+.look-s{font-size:clamp(14px,1.6vw,22px);color:#CBD5E1;text-transform:uppercase;letter-spacing:.12em}
+body.retro .look-t,body.retro .look-n,body.retro .look-s{font-family:"Pixel",monospace}
+body.retro .look-t{font-size:clamp(16px,2.2vw,34px);line-height:1.5}
+body.retro .look-n{font-size:clamp(60px,10vw,150px)}
+@keyframes lookpulse{0%{transform:scale(1.25);opacity:.4}25%{transform:scale(1);opacity:1}100%{transform:scale(1)}}
+
+.lookup{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;border-radius:18px;padding:28px 18px;background:#0B2340;border:3px solid #FDE047}
+.lookup .arrow{width:0;height:0;border-left:44px solid transparent;border-right:44px solid transparent;border-bottom:54px solid #FDE047;animation:lookup .8s ease-in-out infinite alternate}
+.lookup .lt{font-size:30px;font-weight:900;color:#FDE047;line-height:1.2}
+.lookup .ls{font-size:17px;color:#E2E8F0;line-height:1.45}
+.lookup .ln{font-size:56px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;line-height:1}
+.lookup .lm{font-size:14px;color:#94A3B8}
+body.retro .lookup .lt,body.retro .lookup .ln{font-family:"Pixel",monospace}
+body.retro .lookup .lt{font-size:20px;line-height:1.5}
+body.retro .lookup .ln{font-size:40px}
+@keyframes lookup{from{transform:translateY(8px)}to{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.look-n,.lookup .arrow{animation:none}}
